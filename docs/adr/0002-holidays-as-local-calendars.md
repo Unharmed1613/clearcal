@@ -1,0 +1,3 @@
+# Holidays computed, school holidays shipped, both written as local calendars
+
+Public holidays follow fixed rules (Easter and dates derived from it) and are computed in the app, so they work for every year without data. School holidays change every year and per state. They are fetched at build time from an open source (for example OpenHolidays API), shipped in the app for the next 2–3 years and renewed with each update, because the app has no internet (ADR 0001). Both are written into local calendars on the phone, not only shown inside clearcal, so that widgets and other apps see them too (owner's choice, 2026-12-21). Germany only at launch, school holidays after the MVP.
