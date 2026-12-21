@@ -1,12 +1,16 @@
 # clearcal
 
-A plain Android calendar that shows events clearly and creates new ones fast. It works only on the calendars already set up on the phone and never goes online.
+A plain Android calendar that shows events clearly and creates new ones fast. It works on the calendars set up on the phone and can sync a CalDAV calendar itself; it goes online only to that server.
 
 ## Calendars
 
 **Phone calendar**:
-A calendar that Android already holds, whoever syncs it (Google account, DAVx⁵, another sync app). clearcal reads and writes it but never syncs it itself.
+A calendar that Android holds, whoever syncs it (Google account, DAVx⁵, another sync app, or clearcal's own **CalDAV account**). clearcal reads and writes every one of them.
 _Avoid_: account calendar, system calendar
+
+**CalDAV account**:
+clearcal's own Android account for one CalDAV server (for example the user's mail provider). clearcal syncs its calendars into **Phone calendars**, so other apps see them too.
+_Avoid_: sync account, server account, DAV account
 
 **Local calendar**:
 A **Phone calendar** that lives only on the device, with no account and no sync. This is the "without account" choice.
