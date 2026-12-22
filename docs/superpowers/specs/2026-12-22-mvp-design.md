@@ -60,6 +60,8 @@ Regeln der Texterkennung (App-Sprache und Englisch, eigene Regeln ohne Bibliothe
 - Eine Regel, die das Formular nicht abbilden kann, wird als Text gezeigt und bleibt beim Ändern anderer Felder erhalten. [Vorschlag]
 - Nach dem Löschen einige Sekunden „Rückgängig“. [Timo] Gelöscht wird erst danach. Endet die App vorher, bleibt der Termin stehen. [Vorschlag]
 - Kalender ohne Schreibrecht zeigen Termine nur an. [Vorschlag]
+- Farbe je Kalender und je Termin. Ort antippen öffnet die Karten-App, Links und Telefonnummern in der Beschreibung sind antippbar. [Timo, 21.12.2026]
+- clearcal nimmt die normalen Android-Aufrufe für „Termin anzeigen“ und „Termin anlegen“ an, damit andere Apps es öffnen können. [Timo, 21.12.2026]
 
 ## Erinnerungen
 
@@ -113,7 +115,7 @@ Die eigene Fassung bleibt 30 Tage aufgehoben, auch wenn die Mitteilung weggewisc
 
 ## Technik
 
-Wie clearsum: Kotlin, Jetpack Compose, ab Android 8.0, Paket `eu.clearcal.app`, Debug-Version `eu.clearcal.app.debug`. [Timo] Name der Debug-App „caldev“. [Vorschlag]
+Wie clearsum: Kotlin, Jetpack Compose, ab Android 8.0, Paket `eu.clearcal.app`, Debug-Version `eu.clearcal.app.debug`. [Timo] Name der Debug-App „dev clearcal“. [Timo, Regel für alle clear-Apps]
 
 - Termine liegen nur im Kalenderspeicher von Android, eine zweite Kopie gibt es nicht. Room hält nur, was dort nicht hinpasst: aufgehobene Konfliktfassungen und Sync-Zustand. DataStore hält die Einstellungen.
 - Reiner Kotlin-Kern ohne Android, mit Unit-Tests: Texterkennung, Feiertage, Konfliktregel, Kalenderwochen.
@@ -127,7 +129,7 @@ Wie clearsum: Kotlin, Jetpack Compose, ab Android 8.0, Paket `eu.clearcal.app`, 
 Jeder Abschnitt endet mit einer Version, die im Emulator läuft.
 
 1. Gerüst, Kalender lesen, vier Ansichten, Kalenderliste
-2. Termin anlegen und ändern, Texterkennung, Erinnerungen
+2. Termin ansehen, anlegen und ändern, Texterkennung, Erinnerungen, Aufrufe aus anderen Apps
 3. Lokaler Kalender, Feiertage, Geburtstage, ICS, Sicherung
 4. CalDAV-Sync
 5. Suche, Widget, erster Start, Feinschliff
