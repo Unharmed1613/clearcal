@@ -110,6 +110,26 @@ Er muss Orte mit Namen finden, eine Ankunftszeit annehmen und Verkehr kennen. Di
 - Der Schlüssel liegt in der App und lässt sich auslesen. Er kommt nicht ins öffentliche Repo und wird beim Anbieter so weit wie möglich auf clearcal beschränkt.
 - Ist das Kontingent leer, gilt die letzte bekannte Fahrzeit, sonst der Hinweis ohne Fahrzeit.
 
+### Prüfung der Bedingungen (22.12.2026)
+
+Ergebnis: TomTom und Mapbox passen nach ihren Bedingungen nicht. Vorschlag ist jetzt **Geoapify**; das wartet auf Timos Entscheidung, weil es keinen Live-Verkehr kennt.
+
+| Dienst | Passt? | Grund |
+| --- | --- | --- |
+| [TomTom](https://docs.tomtom.com/legal/terms-and-conditions) (Stand 1.12.2026) | nein | 11.4: Ergebnisse speichern verboten, außer so lange, wie die Antwort es erlaubt. Die erlaubte App ist als eine mit „Asset Management“ (Verfolgen und Planen von Fahrzeugen, Personen und Gütern) beschrieben, ein Kalender ist nicht klar gedeckt. Nutzer müssten eigene Endnutzer-Bedingungen annehmen (12). |
+| [Mapbox](https://www.mapbox.com/legal/product-terms) (Product Terms Oktober 2026) | nein | 2.10.1: Fahrzeiten dürfen nicht gespeichert werden. 2.7.5: Restaurants und andere Orte nur zusammen mit einer Mapbox-Karte. |
+| [openrouteservice](https://account.heigit.org/info/tos) | nein | Keine persönlichen Daten erlaubt, eine Heimatadresse ist eine. Nur 2.000 Routen am Tag, Ergebnisse unter CC-BY-SA. |
+| [HERE](https://www.here.com/en-gb/terms/here-platform-terms) | offen | Speichern bis 30 Tage erlaubt, wenn die Antwort nichts anderes sagt. Preise und Kontingent stehen nicht öffentlich auf der Preisseite. |
+| **[Geoapify](https://www.geoapify.com/pricing/)** | ja [Vorschlag] | Kostenlos auch in veröffentlichten Apps, ohne Kreditkarte. [Speichern ist erlaubt](https://www.geoapify.com/geocoding-api/), wenn die Quelle genannt wird. Sucht Adressen und Orte. |
+
+Was Geoapify für den Entwurf bedeutet:
+
+- **Kein Live-Verkehr und keine Ankunftszeit.** `traffic=approximated` rechnet nur auf Straßen langsamer, die oft voll sind ([Doku](https://apidocs.geoapify.com/docs/routing/)). Staus und Uhrzeit spielen keine Rolle. Ausgleich: einstellbarer Zuschlag auf die Fahrzeit.
+- **Von zu Hause wird nicht mehr regelmäßig nachgerechnet,** weil immer dasselbe herauskäme. Nur mit Standort bleiben die beiden Prüfungen.
+- **Kontingent:** 3.000 Punkte am Tag, 1 je Ortssuche und 1 je Route. Von zu Hause sind das etwa 1.500 neue Termine am Tag, bei 20 Terminen je Nutzer und Monat grob 2.200 Nutzer. Danach ab 49 € im Monat.
+- **Pflichtangaben:** „Powered by Geoapify“ mit Link und „© OpenStreetMap“ nahe bei der Fahrzeit.
+- Die Bedingungen selbst sprechen beim kostenlosen Tarif von „einigen Einschränkungen“ und bitten um Kontakt, die Preisseite nennt nur Kontingent und Pflichtangaben. Vor dem Bauen einmal schriftlich nachfragen, auch nach dem Serverstandort.
+
 ## Technik
 
 - Kotlin-Kern ohne Android, mit Unit-Tests: Welche Termine zählen, Online-Orte erkennen, Abfahrt und nächster Wecker, wann nachgerechnet wird, Ersatz bei Fehlern.
@@ -128,7 +148,11 @@ Google erlaubt den Standort im Hintergrund nur, wenn er [zur Kernfunktion gehör
 
 ## Noch nachzuweisen
 
-- TomToms Bedingungen: Fahrzeit ohne TomTom-Karte zeigen, auf dem Handy speichern, an eine andere Karten-App übergeben, kostenlos in einer veröffentlichten App, Pflichtangaben. Passt etwas nicht, wird Mapbox genauso geprüft.
-- Ob TomTom Restaurants mit Namen zuverlässig findet und ob der Verkehr auch für Tage im Voraus geschätzt wird.
+- Ob der gewählte Dienst Restaurants mit Namen zuverlässig findet und wie weit seine Fahrzeiten von echten abweichen.
 - Netz und Standort sind verfügbar, wenn der Wecker ein schlafendes Gerät weckt.
-- Die neuen Standortregeln für Apps ab API-Ziel 37 (ab 27.01.2027): ob sie Abfragen im Hintergrund einschränken.
+
+## Google-Regeln, geprüft am 22.12.2026
+
+- **Standort im Hintergrund: Ablehnung wahrscheinlich.** Google verlangt, dass er für die [Kernfunktion](https://support.google.com/googleplay/android-developer/answer/9799150) nötig ist, und nennt Bequemlichkeit ausdrücklich als geringen Nutzen. Kalender und Fahrzeiten kommen als Beispiel nicht vor. Eine Vorabprüfung ist nicht beschrieben. Ohne Zusage können Updates blockiert werden; deshalb bleibt es bei der eigenen Veröffentlichung und dem Ersatz „Von hier neu rechnen“.
+- **Neue Regel ab 27.01.2027:** Der [Standort-Knopf](https://support.google.com/googleplay/android-developer/answer/17033915) gilt für den genauen Standort im Vordergrund. Der ungefähre Standort, den clearcal nutzt, ist nicht betroffen.
+- **Genaue Wecker sind erlaubt:** Kalender-Apps mit Terminmeldungen stehen als zulässiger Fall für [`USE_EXACT_ALARM`](https://support.google.com/googleplay/android-developer/answer/16558241) in der Regel.
