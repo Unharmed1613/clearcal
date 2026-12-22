@@ -25,7 +25,7 @@ A **Local calendar** that clearcal fills with school holidays from data shipped 
 _Avoid_: vacation calendar, Ferien
 
 **Birthday calendar**:
-The birthdays read from the phone's contacts, shown like a calendar.
+A **Local calendar** that clearcal fills with the birthdays read from the phone's contacts. clearcal reminds of them itself; its **Events** carry no **Reminder**.
 
 **Default calendar**:
 The one **Phone calendar** the user picked for new **Events**. Each **Event** can still go to another.
@@ -68,7 +68,7 @@ _Avoid_: collision, merge
 ## Data
 
 **Backup**:
-The ICS files clearcal writes every day into a folder the user picked, one per **Phone calendar** except the **Holiday calendar**, keeping the last three of each.
+The ICS files clearcal writes every day into a folder the user picked, one per **Phone calendar** except the **Holiday calendar** and the **Birthday calendar**, keeping the last three of each.
 _Avoid_: export (an export is a one-off the user triggers)
 
 ## Later

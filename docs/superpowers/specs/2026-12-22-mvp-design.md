@@ -100,7 +100,7 @@ Die eigene Fassung bleibt 30 Tage aufgehoben, auch wenn die Mitteilung weggewisc
 
 - **Lokaler Kalender:** ohne Konto, nur auf dem Handy. [Timo]
 - **Feiertage:** gerechnet, als Kalender aufs Handy geschrieben (ADR 0002). [Timo] Vom Vorjahr bis fünf Jahre voraus, jährlich verlängert. Feiertage, die nur in einem Teil des Landes gelten (Mariä Himmelfahrt in Bayern, Fronleichnam in Sachsen und Thüringen), tragen den Zusatz „regional“. [Vorschlag]
-- **Geburtstage:** aus den Kontakten gelesen, nur angezeigt, mit Alter, wenn das Jahr bekannt ist. [Vorschlag zum Alter]
+- **Geburtstage:** aus den Kontakten gelesen und als lokaler Kalender aufs Handy geschrieben. Aussehen des Eintrags und Erinnerungen sind einstellbar, clearcal erinnert selbst (ADR 0008). Einzelheiten in `2026-12-22-geburtstage-design.md`. [Timo]
 
 ## ICS und Sicherung
 
