@@ -2,9 +2,11 @@ package eu.clearcal.app.core
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.TreeMap
+import kotlin.math.pow
 
 data class PhoneCalendar(
     val id: Long,
@@ -75,3 +77,41 @@ fun groupByDay(
 
 /** The colors of the first three calendars that have something on this day. */
 fun calendarDots(day: List<Occurrence>): List<Int> = day.distinctBy { it.calendarId }.take(3).map { it.calendarColor }
+
+/** What to show as the time of an occurrence on one of its days. */
+sealed interface DayTime {
+    data object WholeDay : DayTime
+    data class Range(val begin: LocalTime, val end: LocalTime) : DayTime
+
+    /** First of several days, or an event without duration. */
+    data class From(val begin: LocalTime) : DayTime
+
+    /** Last of several days. */
+    data class Until(val end: LocalTime) : DayTime
+}
+
+fun Span.timeOn(day: LocalDate, zone: ZoneId): DayTime {
+    if (this !is Span.Timed) return DayTime.WholeDay
+    val days = days(zone)
+    val from = begin.atZone(zone).toLocalTime()
+    val until = end.atZone(zone).toLocalTime()
+    return when {
+        begin == end -> DayTime.From(from)
+        days.start == days.endInclusive -> DayTime.Range(from, until)
+        day == days.start -> DayTime.From(from)
+        day == days.endInclusive && until != LocalTime.MIDNIGHT -> DayTime.Until(until)
+        else -> DayTime.WholeDay
+    }
+}
+
+/** Black or white, whichever has more contrast on [background] (WCAG relative luminance). */
+fun textOn(background: Int): Int {
+    fun channel(shift: Int): Double {
+        val c = (background shr shift and 0xFF) / 255.0
+        return if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+    }
+    val luminance = 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
+    val onWhite = 1.05 / (luminance + 0.05)
+    val onBlack = (luminance + 0.05) / 0.05
+    return if (onBlack >= onWhite) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+}

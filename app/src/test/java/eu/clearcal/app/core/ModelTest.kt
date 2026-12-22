@@ -2,6 +2,7 @@ package eu.clearcal.app.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.LocalTime
 import java.time.ZoneId
 
 class ModelTest {
@@ -56,4 +57,35 @@ class ModelTest {
         val day = listOf(1L, 1L, 2L, 3L, 4L).map { occ(allDay("2026-12-22"), calendarId = it) }
         assertEquals(listOf(10, 20, 30), calendarDots(day))
     }
+
+    @Test fun `times of a one-day event`() {
+        assertEquals(DayTime.Range(t("09:00"), t("10:30")), at("2026-12-22T09:00", "2026-12-22T10:30", "2026-12-22"))
+        assertEquals(DayTime.Range(t("20:00"), t("00:00")), at("2026-12-22T20:00", "2026-12-23T00:00", "2026-12-22"))
+        assertEquals(DayTime.From(t("09:00")), at("2026-12-22T09:00", "2026-12-22T09:00", "2026-12-22"))
+    }
+
+    @Test fun `times of an event over several days`() {
+        fun on(day: String) = at("2026-12-22T22:00", "2026-12-24T01:00", day)
+        assertEquals(DayTime.From(t("22:00")), on("2026-12-22"))
+        assertEquals(DayTime.WholeDay, on("2026-12-23"))
+        assertEquals(DayTime.Until(t("01:00")), on("2026-12-24"))
+    }
+
+    @Test fun `last day up to midnight is a whole day`() =
+        assertEquals(DayTime.WholeDay, at("2026-12-22T22:00", "2026-12-24T00:00", "2026-12-23"))
+
+    @Test fun `all-day event is a whole day`() =
+        assertEquals(DayTime.WholeDay, allDay("2026-12-22").timeOn(d("2026-12-22"), BERLIN))
+
+    @Test fun `text takes the color with more contrast`() {
+        val black = 0xFF000000.toInt()
+        val white = 0xFFFFFFFF.toInt()
+        assertEquals(black, textOn(white))
+        assertEquals(white, textOn(black))
+        assertEquals(black, textOn(0xFFF6BF26.toInt()))   // banana
+        assertEquals(white, textOn(0xFF3F51B5.toInt()))   // blueberry
+    }
+
+    private fun t(text: String) = LocalTime.parse(text)
+    private fun at(begin: String, end: String, day: String) = timed(begin, end).timeOn(d(day), BERLIN)
 }

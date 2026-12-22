@@ -1,4 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">clearcal</string>
+    <!-- The language of these texts, so that dates match them. -->
+    <string name="language">en</string>
+    <string name="view_month">Month</string>
+    <string name="view_week">Week</string>
+    <string name="view_day">Day</string>
+    <string name="view_agenda">Agenda</string>
+    <string name="today">Today</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="menu">Menu</string>
+    <string name="calendars">Calendars</string>
+    <string name="back">Back</string>
+    <string name="access_title">Your calendars at a glance</string>
+    <string name="access_text">clearcal needs access to the calendar to show the events on this phone. It has no internet access, so nothing leaves the phone.</string>
+    <string name="access_text_settings">Android no longer asks for calendar access. You can allow it in the settings under “Permissions”.</string>
+    <string name="access_allow">Allow access</string>
+    <string name="access_open_settings">Open settings</string>
+    <string name="all_day">All day</string>
+    <string name="time_range">%1$s – %2$s</string>
+    <string name="until">until %1$s</string>
+    <string name="no_title">(No title)</string>
+    <string name="no_events">No events</string>
+    <string name="no_upcoming">No upcoming events</string>
+    <string name="week_number">Week %1$d</string>
+    <string name="week_short">W%1$d</string>
+    <string name="more_all_day">+%1$d</string>
+    <string name="show_all">Show all all-day events</string>
+    <string name="show_less">Show less</string>
+    <string name="open_day">Open day</string>
+    <string name="on_this_phone">On this phone</string>
+    <string name="no_calendars">No calendar is set up on this phone yet. Add an account in the Android settings, for example Google, and its calendars appear here.</string>
+    <string name="settings">Settings</string>
+    <string name="week_starts_on">Week starts on</string>
+    <string name="week_start_region">Region (%1$s)</string>
+    <string name="week_numbers">Week numbers</string>
+    <string name="info_text">Version %1$s\n\n© 2026 Timo Genzen. All rights reserved.\n\nThe source code is public to read and review at github.com/Unharmed1613/clearcal. Any other use of the code requires written permission.\n\nclearcal contains AndroidX and Kotlin libraries, licensed under the Apache License 2.0.\n\nNo ads, no account, no internet access.</string>
+    <plurals name="event_count">
+        <item quantity="one">%1$d event</item>
+        <item quantity="other">%1$d events</item>
+    </plurals>
 </resources>

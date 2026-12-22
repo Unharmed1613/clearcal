@@ -1,29 +1,79 @@
 package eu.clearcal.app
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.datastore.preferences.preferencesDataStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import eu.clearcal.app.data.DataStoreSettings
+import eu.clearcal.app.data.PhoneCalendarSource
+import eu.clearcal.app.ui.AppScreen
+import eu.clearcal.app.ui.CalendarsScreen
+import eu.clearcal.app.ui.PermissionScreen
+import eu.clearcal.app.ui.ProvideFormats
 import eu.clearcal.app.ui.theme.ClearCalTheme
-import eu.clearcal.app.ui.theme.LocalClearColors
+import java.time.Instant
+import java.time.ZoneId
+
+private val Context.settingsStore by preferencesDataStore("settings")
+
+/** Kept out of the Android backup, see res/xml. */
+private val Context.deviceStore by preferencesDataStore("device")
 
 class MainActivity : ComponentActivity() {
+    /** Created only once there is calendar access, because without it changes cannot be observed. */
+    private val viewModel: CalendarViewModel by viewModels {
+        val app = applicationContext
+        viewModelFactory {
+            initializer {
+                CalendarViewModel(PhoneCalendarSource(app), DataStoreSettings(app.settingsStore, app.deviceStore)) {
+                    Now(Instant.now(), ZoneId.systemDefault())
+                }
+            }
+        }
+    }
+
+    private var hasAccess by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
             ClearCalTheme {
-                Box(Modifier.fillMaxSize().background(LocalClearColors.current.page), Alignment.Center) {
-                    Text(stringResource(R.string.app_name), color = LocalClearColors.current.heading)
+                if (!hasAccess) {
+                    PermissionScreen(onResult = ::checkAccess)
+                } else {
+                    var showCalendars by rememberSaveable { mutableStateOf(false) }
+                    ProvideFormats(viewModel) {
+                        if (showCalendars) {
+                            BackHandler { showCalendars = false }
+                            CalendarsScreen(viewModel, onBack = { showCalendars = false })
+                        } else {
+                            AppScreen(viewModel, onOpenCalendars = { showCalendars = true })
+                        }
+                    }
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        checkAccess()
+    }
+
+    private fun checkAccess() {
+        hasAccess = checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
     }
 }
