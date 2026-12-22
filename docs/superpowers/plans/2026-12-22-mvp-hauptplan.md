@@ -10,13 +10,13 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-22-mvp-design.md` und `2026-12-22-geburtstage-design.md`, dazu ADR 0001 bis 0008
 
-**Status:** Entwurf vom 22.12.2026, wartet auf Freigabe. Gebaut wird erst auf Timos Ansage.
+**Status:** freigegeben von Timo am 22.12.2026, samt der Vorschläge darin. Gebaut wird erst auf Timos Ansage.
 
 ## Reihenfolge und Stand
 
 | Abschnitt | Danach kann man … | Einzelplan | Stand |
 | --- | --- | --- | --- |
-| 1 Ansichten | alle Termine des Handys sehen | [`abschnitt-1-ansichten`](2026-12-22-abschnitt-1-ansichten.md) | Plan fertig, wartet auf Freigabe |
+| 1 Ansichten | alle Termine des Handys sehen | [`abschnitt-1-ansichten`](2026-12-22-abschnitt-1-ansichten.md) | freigegeben am 22.12.2026, noch nicht gebaut |
 | 2 Termine | anlegen, ändern, erinnert werden: im Alltag mit Google und DAVx⁵ nutzbar | entsteht vor dem Bau | hier festgelegt |
 | 3 Eigene Kalender | ohne Konto arbeiten, Feiertage und Geburtstage sehen, sichern | Geburtstage: [`geburtstage`](2026-12-22-geburtstage.md), freigegeben; Rest entsteht vor dem Bau | hier festgelegt |
 | 4 CalDAV-Sync | das Hetzner-Postfach direkt verbinden | entsteht vor dem Bau | hier festgelegt |
@@ -345,7 +345,7 @@ Tests: `umlauts match`, `past hits are above today`, `widget moves on at midnigh
 
 | Wann | Was |
 | --- | --- |
-| jetzt | Freigabe dieses Plans und des Plans für Abschnitt 1 |
+| jetzt | Ansage, dass Abschnitt 1 gebaut werden soll |
 | Abschnitt 2 | ein leerer Google-Testkalender, der im Dev-Emulator oder auf dem Handy sichtbar ist |
 | Abschnitt 4 | ein Testkalender im Hetzner-Postfach, Passwort selbst eingeben; Auskunft, ob es Konten bei mailbox.org oder Nextcloud gibt |
 | Veröffentlichung | Play Console |

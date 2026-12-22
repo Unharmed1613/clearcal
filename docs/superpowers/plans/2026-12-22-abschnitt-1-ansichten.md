@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-22-mvp-design.md`
 
+**Status:** freigegeben von Timo am 22.12.2026, noch nicht gebaut. Der Bau beginnt erst auf Timos Ansage. Rahmen: `2026-12-22-mvp-hauptplan.md`.
+
 ## Global Constraints
 
 - Paket `eu.clearcal.app`, Debug-Version `eu.clearcal.app.debug` mit dem Namen „dev clearcal“; minSdk 26, targetSdk und compileSdk wie clearsum.
