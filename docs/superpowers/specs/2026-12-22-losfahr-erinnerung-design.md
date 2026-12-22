@@ -1,6 +1,6 @@
 # Losfahr-Erinnerung – Entwurf
 
-Stand: 22.12.2026 · Status: wartet auf Freigabe
+Stand: 22.12.2026 · Status: freigegeben von Timo am 22.12.2026
 
 Kommt nach 1.0 und ergänzt `2026-12-22-mvp-design.md`. **[Timo]** = vom Inhaber gesagt oder ausgewählt. **[Vorschlag]** = von Claude ergänzt, gilt mit der Freigabe. Begriffe nach `GLOSSARY.md`.
 
