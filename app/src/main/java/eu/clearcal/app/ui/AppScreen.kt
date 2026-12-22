@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -66,13 +65,12 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
-fun AppScreen(viewModel: CalendarViewModel, onOpenCalendars: () -> Unit) {
+fun AppScreen(viewModel: CalendarViewModel, agenda: LazyListState, onOpenCalendars: () -> Unit) {
     KeepCurrent(viewModel)
     val colors = LocalClearColors.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val selected by viewModel.selectedDay.collectAsStateWithLifecycle()
     val now by viewModel.now.collectAsStateWithLifecycle()
-    val agenda = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
     Column(

@@ -14,7 +14,7 @@
     <string name="back">Back</string>
     <string name="access_title">Your calendars at a glance</string>
     <string name="access_text">clearcal needs access to the calendar to show the events on this phone. It has no internet access, so nothing leaves the phone.</string>
-    <string name="access_text_settings">Android no longer asks for calendar access. You can allow it in the settings under “Permissions”.</string>
+    <string name="access_text_settings">You can also allow calendar access in the settings under “Permissions”.</string>
     <string name="access_allow">Allow access</string>
     <string name="access_open_settings">Open settings</string>
     <string name="all_day">All day</string>

@@ -12,7 +12,7 @@
     <string name="back">Zurück</string>
     <string name="access_title">Deine Kalender auf einen Blick</string>
     <string name="access_text">clearcal braucht Zugriff auf den Kalender, um die Termine auf diesem Handy zu zeigen. Die App hat keinen Internetzugriff, nichts verlässt das Handy.</string>
-    <string name="access_text_settings">Android fragt nicht mehr nach dem Kalenderzugriff. Du kannst ihn in den Einstellungen unter „Berechtigungen“ erlauben.</string>
+    <string name="access_text_settings">Du kannst den Kalenderzugriff auch in den Einstellungen unter „Berechtigungen“ erlauben.</string>
     <string name="access_allow">Zugriff erlauben</string>
     <string name="access_open_settings">Einstellungen öffnen</string>
     <string name="all_day">Ganztägig</string>

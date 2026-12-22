@@ -9,10 +9,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -26,10 +29,12 @@ import eu.clearcal.app.ui.theme.ClearCalTheme
 import java.time.Instant
 import java.time.ZoneId
 
-private val Context.settingsStore by preferencesDataStore("settings")
+private val startOverIfDamaged = ReplaceFileCorruptionHandler { emptyPreferences() }
+
+private val Context.settingsStore by preferencesDataStore("settings", startOverIfDamaged)
 
 /** Kept out of the Android backup, see res/xml. */
-private val Context.deviceStore by preferencesDataStore("device")
+private val Context.deviceStore by preferencesDataStore("device", startOverIfDamaged)
 
 class MainActivity : ComponentActivity() {
     /** Created only once there is calendar access, because without it changes cannot be observed. */
@@ -55,12 +60,14 @@ class MainActivity : ComponentActivity() {
                     PermissionScreen(onResult = ::checkAccess)
                 } else {
                     var showCalendars by rememberSaveable { mutableStateOf(false) }
+                    // Kept here, so that the agenda stays where it was while the calendars are open.
+                    val agenda = rememberLazyListState()
                     ProvideFormats(viewModel) {
                         if (showCalendars) {
                             BackHandler { showCalendars = false }
                             CalendarsScreen(viewModel, onBack = { showCalendars = false })
                         } else {
-                            AppScreen(viewModel, onOpenCalendars = { showCalendars = true })
+                            AppScreen(viewModel, agenda, onOpenCalendars = { showCalendars = true })
                         }
                     }
                 }

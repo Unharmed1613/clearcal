@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -74,8 +75,9 @@ fun MonthView(viewModel: CalendarViewModel) {
     val settings = viewModel.settings.collectAsStateWithLifecycle().value ?: return
     val selected by viewModel.selectedDay.collectAsStateWithLifecycle()
     val now by viewModel.now.collectAsStateWithLifecycle()
+    val jump by viewModel.jumps.collectAsStateWithLifecycle()
     val rule = rememberWeekRule(settings)
-    val pager = rememberFollowingPager(Pages.monthPage(YearMonth.from(selected)), Pages.monthCount) {
+    val pager = rememberFollowingPager(Pages.monthPage(YearMonth.from(selected)), Pages.monthCount, jump) {
         val month = Pages.month(it)
         viewModel.select(if (month == YearMonth.from(now.today)) now.today else month.atDay(1))
     }
@@ -173,7 +175,8 @@ private fun DayCell(
                 color = when {
                     isToday -> colors.onAction
                     inMonth -> colors.heading
-                    else -> colors.body.copy(alpha = 0.55f)
+                    // As pale as 4.5:1 allows.
+                    else -> colors.body.copy(alpha = if (colors.page.luminance() > 0.5f) 0.85f else 0.55f)
                 },
             )
         }

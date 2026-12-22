@@ -30,6 +30,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -129,6 +130,36 @@ class CalendarViewModelTest {
         assertEquals(ViewKind.AGENDA, viewModel.settings.first { it != null }!!.lastView)
     }
 
+    @Test fun `a failed write keeps the choice and does not crash`() = runTest {
+        store.failure = IOException("disk full")
+        viewModel.show(ViewKind.WEEK)
+        assertEquals(ViewKind.WEEK, viewModel.settings.value!!.lastView)
+        store.failure = null
+        viewModel.show(ViewKind.DAY)
+        assertEquals(ViewKind.DAY, store.settings.value.lastView)
+    }
+
+    @Test fun `hours start one hour before now and come back with today`() = runTest {
+        assertEquals(11 * 60, viewModel.gridMinute.value)   // 12:00 in Berlin
+        viewModel.scrollGrid(300)
+        assertEquals(300, viewModel.gridMinute.value)
+        viewModel.goToToday()
+        assertEquals(11 * 60, viewModel.gridMinute.value)
+    }
+
+    @Test fun `the hours do not jump on a refresh`() = runTest {
+        viewModel.scrollGrid(300)
+        now = Now(Instant.parse("2026-12-22T23:01:00Z"), BERLIN)
+        viewModel.refresh()
+        assertEquals(300, viewModel.gridMinute.value)
+    }
+
+    @Test fun `every tap on today is announced, also when today is selected`() = runTest {
+        val before = viewModel.jumps.value
+        viewModel.goToToday()
+        assertEquals(before + 1, viewModel.jumps.value)
+    }
+
     @Test fun `agenda starts with 90 days and grows by 90`() = runTest {
         assertEquals(d("2027-03-21"), viewModel.agendaEnd.value)
         viewModel.extendAgenda()
@@ -156,5 +187,9 @@ private class FakeSource : CalendarSource {
 
 private class FakeStore : SettingsStore {
     override val settings = MutableStateFlow(Settings())
-    override suspend fun update(change: (Settings) -> Settings) = settings.update(change)
+    var failure: IOException? = null
+    override suspend fun update(change: (Settings) -> Settings) {
+        failure?.let { throw it }
+        settings.update(change)
+    }
 }

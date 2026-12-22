@@ -18,11 +18,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -30,6 +32,9 @@ import java.time.ZoneId
 
 data class Now(val time: Instant, val zone: ZoneId) {
     val today: LocalDate = time.atZone(zone).toLocalDate()
+
+    /** Minutes since midnight on the clock. */
+    val minute: Int = time.atZone(zone).run { hour * 60 + minute }
 }
 
 private const val AGENDA_STEP = 90L
@@ -42,7 +47,8 @@ class CalendarViewModel(
     private val clock: () -> Now,
 ) : ViewModel() {
     /** null until loaded, so the start view does not flicker. */
-    val settings: StateFlow<Settings?> = store.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val _settings = MutableStateFlow<Settings?>(null)
+    val settings: StateFlow<Settings?> = _settings.asStateFlow()
 
     private val _now = MutableStateFlow(clock())
     val now: StateFlow<Now> = _now.asStateFlow()
@@ -50,6 +56,14 @@ class CalendarViewModel(
     /** Shared by all views. */
     private val _selectedDay = MutableStateFlow(_now.value.today)
     val selectedDay: StateFlow<LocalDate> = _selectedDay.asStateFlow()
+
+    /** The minute at the top of the hours in week and day, one hour before now at first. */
+    private val _gridMinute = MutableStateFlow(hourBeforeNow())
+    val gridMinute: StateFlow<Int> = _gridMinute.asStateFlow()
+
+    /** Counts the taps on "Today": they count even if today is selected already. */
+    private val _jumps = MutableStateFlow(0)
+    val jumps: StateFlow<Int> = _jumps.asStateFlow()
 
     /** Counts up whenever the phone's calendars have to be read again. */
     private val reads = MutableStateFlow(0)
@@ -63,6 +77,7 @@ class CalendarViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, agendaEnd(_now.value.today, AGENDA_STEP))
 
     init {
+        viewModelScope.launch { _settings.value = store.settings.first() }
         viewModelScope.launch { source.changes.collect { reads.update { it + 1 } } }
     }
 
@@ -84,7 +99,15 @@ class CalendarViewModel(
         _selectedDay.value = day
     }
 
-    fun goToToday() = select(_now.value.today)
+    fun goToToday() {
+        select(_now.value.today)
+        _gridMinute.value = hourBeforeNow()
+        _jumps.update { it + 1 }
+    }
+
+    fun scrollGrid(minute: Int) {
+        _gridMinute.value = minute
+    }
 
     fun show(view: ViewKind) = change { it.copy(lastView = view) }
 
@@ -108,12 +131,22 @@ class CalendarViewModel(
     fun refresh() {
         val old = _now.value.today
         _now.value = clock()
-        if (_selectedDay.value == old) goToToday()
+        if (_selectedDay.value == old) select(_now.value.today)
         reads.update { it + 1 }
     }
 
+    private fun hourBeforeNow() = (_now.value.minute - 60).coerceAtLeast(0)
+
+    /** Applies at once. If the phone cannot store it, for example without free space, it lasts until the app ends. */
     private fun change(change: (Settings) -> Settings) {
-        viewModelScope.launch { store.update(change) }
+        viewModelScope.launch {
+            _settings.filterNotNull().first()
+            _settings.update { change(it!!) }
+            try {
+                store.update(change)
+            } catch (_: IOException) {
+            }
+        }
     }
 }
 

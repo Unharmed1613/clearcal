@@ -23,12 +23,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -67,8 +66,10 @@ import eu.clearcal.app.core.timeOn
 import eu.clearcal.app.core.weekNumber
 import eu.clearcal.app.data.ViewKind
 import eu.clearcal.app.ui.theme.LocalClearColors
+import kotlinx.coroutines.flow.drop
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
 
 private val HourHeight = 56.dp
 private const val ALL_DAY_ROWS = 3
@@ -82,42 +83,41 @@ fun TimeGridView(viewModel: CalendarViewModel, dayCount: Int) {
     val selected by viewModel.selectedDay.collectAsStateWithLifecycle()
     val now by viewModel.now.collectAsStateWithLifecycle()
     val rule = rememberWeekRule(settings)
+    val jump by viewModel.jumps.collectAsStateWithLifecycle()
     val isWeek = dayCount > 1
     val pager = rememberFollowingPager(
         page = if (isWeek) Pages.weekPage(selected, rule) else Pages.dayPage(selected),
         pageCount = if (isWeek) Pages.weekCount else Pages.dayCount,
+        jump = jump,
     ) {
         val weekday = ChronoUnit.DAYS.between(rule.startOfWeek(selected), selected)
         viewModel.select(if (isWeek) Pages.weekStart(it, rule).plusDays(weekday) else Pages.day(it))
     }
-    // All pages scroll as one: the settled page leads, the others follow. Starts one hour before now.
-    val density = LocalDensity.current
-    val scrolled = remember {
-        val minutes = now.time.atZone(now.zone).run { hour * 60 + minute }
-        mutableIntStateOf(with(density) { minutesToDp((minutes - 60).coerceAtLeast(0)).roundToPx() })
-    }
     var allDayOpen by remember { mutableStateOf(false) }
     val gutter = gutterWidth(isWeek && settings.showWeekNumbers)
 
-    HorizontalPager(pager, Modifier.fillMaxSize(), key = { it }) { page ->
-        val first = if (isWeek) Pages.weekStart(page, rule) else Pages.day(page)
-        val days = remember(first, dayCount) { List(dayCount) { first.plusDays(it.toLong()) } }
-        val occurrences by remember(days) { viewModel.days(days.first(), days.last()) }.collectAsStateWithLifecycle(emptyMap())
-        Column {
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(gutter), Alignment.Center) {
-                    if (isWeek && settings.showWeekNumbers) WeekNumber(rule.weekNumber(first))
-                }
-                for (day in days) {
-                    DayHeader(day, day == now.today, isWeek, Modifier.weight(1f)) {
-                        viewModel.select(day)
-                        viewModel.show(ViewKind.DAY)
+    BoxWithConstraints {
+        val allDayHeight = maxHeight * 0.4f
+        HorizontalPager(pager, Modifier.fillMaxSize(), key = { it }) { page ->
+            val first = if (isWeek) Pages.weekStart(page, rule) else Pages.day(page)
+            val days = remember(first, dayCount) { List(dayCount) { first.plusDays(it.toLong()) } }
+            val occurrences by remember(days) { viewModel.days(days.first(), days.last()) }.collectAsStateWithLifecycle(emptyMap())
+            Column {
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(gutter), Alignment.Center) {
+                        if (isWeek && settings.showWeekNumbers) WeekNumber(rule.weekNumber(first))
+                    }
+                    for (day in days) {
+                        DayHeader(day, day == now.today, isWeek, Modifier.weight(1f)) {
+                            viewModel.select(day)
+                            viewModel.show(ViewKind.DAY)
+                        }
                     }
                 }
+                AllDayRows(days, occurrences, gutter, allDayHeight, allDayOpen, onToggle = { allDayOpen = !allDayOpen })
+                HorizontalDivider(color = LocalClearColors.current.tint)
+                Hours(days, occurrences, now, gutter, viewModel, leads = page == pager.settledPage)
             }
-            AllDayRows(days, occurrences, gutter, allDayOpen, onToggle = { allDayOpen = !allDayOpen })
-            HorizontalDivider(color = LocalClearColors.current.tint)
-            Hours(days, occurrences, now, gutter, scrolled, leads = page == pager.settledPage)
         }
     }
 }
@@ -128,9 +128,10 @@ private fun gutterWidth(weekNumbers: Boolean): Dp {
     val formats = LocalFormats.current
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
+    val style = LocalTextStyle.current.merge(TextStyle(fontSize = 11.sp))
     val week = if (weekNumbers) stringResource(R.string.week_short, 53) else ""
-    return remember(formats, density, week) {
-        val widest = (List(24, formats::hour) + week).maxOf { measurer.measure(it, TextStyle(fontSize = 11.sp)).size.width }
+    return remember(formats, density, week, style) {
+        val widest = (List(24, formats::hour) + week).maxOf { measurer.measure(it, style).size.width }
         with(density) { widest.toDp() } + 10.dp
     }
 }
@@ -181,12 +182,13 @@ private fun DayHeader(day: LocalDate, isToday: Boolean, isWeek: Boolean, modifie
 /** The all-day occurrences of each day, three at most until opened. */
 @Composable
 private fun AllDayRows(
-    days: List<LocalDate>, occurrences: Map<LocalDate, List<Occurrence>>, gutter: Dp, open: Boolean, onToggle: () -> Unit,
+    days: List<LocalDate>, occurrences: Map<LocalDate, List<Occurrence>>, gutter: Dp, maxHeight: Dp, open: Boolean,
+    onToggle: () -> Unit,
 ) {
     val colors = LocalClearColors.current
     val allDay = days.map { day -> occurrences[day].orEmpty().filter { it.span is Span.AllDay } }
     if (allDay.all { it.isEmpty() }) return
-    Row(Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState()).padding(start = gutter, bottom = 4.dp)) {
+    Row(Modifier.fillMaxWidth().heightIn(max = maxHeight).verticalScroll(rememberScrollState()).padding(start = gutter, bottom = 4.dp)) {
         allDay.forEachIndexed { index, all ->
             Column(Modifier.weight(1f).padding(horizontal = 1.dp), Arrangement.spacedBy(2.dp)) {
                 for (occurrence in if (open) all else all.take(ALL_DAY_ROWS)) {
@@ -220,14 +222,24 @@ private fun AllDayRows(
 @Composable
 private fun Hours(
     days: List<LocalDate>, occurrences: Map<LocalDate, List<Occurrence>>, now: Now, gutter: Dp,
-    scrolled: MutableIntState, leads: Boolean,
+    viewModel: CalendarViewModel, leads: Boolean,
 ) {
     val colors = LocalClearColors.current
     val formats = LocalFormats.current
-    val scroll = remember { ScrollState(scrolled.intValue) }
-    LaunchedEffect(scroll, leads) {
-        if (leads) snapshotFlow { scroll.value }.collect { scrolled.intValue = it }
-        else snapshotFlow { scrolled.intValue }.collect { scroll.scrollTo(it) }
+    // All pages scroll as one: the settled page leads, the others follow. "Today" moves them all.
+    val hour = with(LocalDensity.current) { HourHeight.toPx() }
+    fun pixels(minute: Int) = (minute * hour / 60).roundToInt()
+    fun minute(pixels: Int) = (pixels * 60 / hour).roundToInt()
+    val scroll = remember { ScrollState(pixels(viewModel.gridMinute.value)) }
+    LaunchedEffect(scroll, hour, leads) {
+        if (leads) snapshotFlow { scroll.value }.drop(1).collect { viewModel.scrollGrid(minute(it)) }
+    }
+    LaunchedEffect(scroll, hour, leads) {
+        viewModel.gridMinute.collect {
+            if (minute(scroll.value) != it) {
+                if (leads && !scroll.isScrollInProgress) scroll.animateScrollTo(pixels(it)) else if (!leads) scroll.scrollTo(pixels(it))
+            }
+        }
     }
     Row(Modifier.fillMaxSize().verticalScroll(scroll).height(HourHeight * 24)) {
         Box(Modifier.width(gutter).fillMaxHeight().clearAndSetSemantics {}) {
@@ -269,8 +281,7 @@ private fun DayColumn(day: LocalDate, occurrences: List<Occurrence>, now: Now, i
             )
         }
         if (day == now.today) {
-            val minutes = now.time.atZone(now.zone).run { hour * 60 + minute }
-            Box(Modifier.offset(y = minutesToDp(minutes) - 1.dp).fillMaxWidth().height(2.dp).background(LocalClearColors.current.error))
+            Box(Modifier.offset(y = minutesToDp(now.minute) - 1.dp).fillMaxWidth().height(2.dp).background(LocalClearColors.current.error))
         }
     }
 }

@@ -13,19 +13,22 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 
 /**
- * A pager that follows [page] and reports the pages the user swipes to.
+ * A pager that follows [page] and reports the pages the user swipes to. A new [jump] brings it to [page] in any case,
+ * also while a swipe away from it is still rolling out.
  * It is not saved: the selected day is the only truth, and a restored page could contradict it.
  */
 @Composable
-fun rememberFollowingPager(page: Int, pageCount: Int, onSwipedTo: (Int) -> Unit): PagerState {
+fun rememberFollowingPager(page: Int, pageCount: Int, jump: Int, onSwipedTo: (Int) -> Unit): PagerState {
     val pager = remember { PagerState(page) { pageCount } }
     // The page both sides last agreed on. Without it, a quick second swipe would be pulled back to the first page.
     var agreed by remember { mutableIntStateOf(page) }
+    var lastJump by remember { mutableIntStateOf(jump) }
     val wanted by rememberUpdatedState(page)
     val report by rememberUpdatedState(onSwipedTo)
-    LaunchedEffect(pager, page) {
-        if (page != agreed) {
+    LaunchedEffect(pager, page, jump) {
+        if (page != agreed || jump != lastJump) {
             agreed = page
+            lastJump = jump
             pager.animateScrollToPage(page)
         }
     }
