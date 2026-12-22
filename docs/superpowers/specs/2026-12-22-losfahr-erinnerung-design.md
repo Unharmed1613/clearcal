@@ -1,6 +1,6 @@
 # Losfahr-Erinnerung – Entwurf
 
-Stand: 22.12.2026 · Status: freigegeben von Timo am 22.12.2026
+Stand: 22.12.2026 · Status: freigegeben von Timo am 22.12.2026, noch kein Bauplan. Zuerst kommt der MVP (`../plans/2026-12-22-mvp-hauptplan.md`).
 
 Kommt nach 1.0 und ergänzt `2026-12-22-mvp-design.md`. **[Timo]** = vom Inhaber gesagt oder ausgewählt. **[Vorschlag]** = von Claude ergänzt, gilt mit der Freigabe. Begriffe nach `GLOSSARY.md`.
 
@@ -108,7 +108,7 @@ Losfahren  18:25, Erinnerung um 18:15
 
 ### Prüfung der Bedingungen (22.12.2026)
 
-Ergebnis: Geoapify gewählt. TomTom und Mapbox passen nach ihren Bedingungen nicht, HERE nur mit schriftlicher Zusage. Schon vorher ausgeschieden: OSRM und [Nominatim](https://operations.osmfoundation.org/policies/nominatim/), weil ihre öffentlichen Server nicht für verbreitete Apps gedacht sind, und Google, weil es fürs Auto keine Ankunftszeit annimmt und das Speichern der Fahrzeit offenbar nicht erlaubt. Ein eigener Server mit OpenStreetMap-Daten wäre möglich, kostet aber Miete und Pflege und wäre ohne eigene Verkehrsdaten nicht genauer.
+Ergebnis: Geoapify gewählt. TomTom und Mapbox passen nach ihren Bedingungen nicht, HERE nur mit schriftlicher Zusage. Schon vorher ausgeschieden: OSRM und [Nominatim](https://operations.osmfoundation.org/policies/nominatim/), weil ihre öffentlichen Server nicht für verbreitete Apps gedacht sind, und Google, weil es fürs Auto keine Ankunftszeit annimmt und das Speichern der Fahrzeit offenbar nicht erlaubt. Einen eigenen Server beschreibt der nächste Abschnitt.
 
 | Dienst | Passt? | Grund |
 | --- | --- | --- |
@@ -133,6 +133,20 @@ Was Geoapify für den Entwurf bedeutet:
 - **Kontingent:** 3.000 Punkte am Tag, 1 je Ortssuche und 1 je Route. Von zu Hause sind das etwa 1.500 neue Termine am Tag, bei 20 Terminen je Nutzer und Monat grob 2.200 Nutzer. Danach ab 49 € im Monat.
 - **Pflichtangaben:** „Powered by Geoapify“ mit Link und „© OpenStreetMap“ nahe bei der Fahrzeit.
 - Die Bedingungen selbst sprechen beim kostenlosen Tarif von „einigen Einschränkungen“ und bitten um Kontakt, die Preisseite nennt nur Kontingent und Pflichtangaben. Vor dem Bauen einmal schriftlich nachfragen, auch nach dem Serverstandort.
+
+### Warum nicht selbst bauen? [Timo hat gefragt, 22.12.2026]
+
+Die Daten von OpenStreetMap darf jeder benutzen, aber es sind nur Daten. Aus ihnen eine Adresse zu finden und eine Fahrzeit zu rechnen, braucht zwei eigene Programme auf einem dauernd laufenden Server, dazu regelmäßig neue Kartendaten. Das kostet Miete und Pflege, und genauer würde es nicht, weil auch dann die Verkehrsdaten fehlen. Zum Start lohnt es sich nicht. Weil der Dienst hinter einer eigenen Schnittstelle steckt, bleibt ein eigener Server später möglich, etwa wenn das Kontingent nicht mehr reicht.
+
+### Schnittstelle, nachgelesen am 22.12.2026
+
+Aus der Dokumentation für [Ortssuche](https://apidocs.geoapify.com/docs/geocoding/forward-geocoding/) und [Routen](https://apidocs.geoapify.com/docs/routing/), noch nicht mit einem Schlüssel ausprobiert:
+
+- **Ort suchen:** `GET https://api.geoapify.com/v1/geocode/search` mit `text`, `lang`, `limit`, `format=json` und `bias=proximity:lon,lat` für die Nähe zu Hause. Ohne eigene Angabe bevorzugt Geoapify das Land der IP-Adresse; `bias=countrycode:none` schaltet das ab.
+- **Antwort je Treffer:** `lat`, `lon`, `formatted`, `name`, `result_type` (zum Beispiel `building`, `amenity`, `street`, `city`), `distance` in Metern zum Bezugspunkt, `rank.confidence` von 0 bis 1 und `rank.match_type`. `result_type`, `distance` und `rank` sind die Grundlage für die Regel „eindeutig“. `match_type` allein reicht nicht: Es sagt nur, ob die Ebene passt, nicht, ob alle Teile der Adresse stimmen.
+- **Umkreis von 50 km:** `filter=circle:lon,lat,50000`.
+- **Fahrzeit:** `GET https://api.geoapify.com/v1/routing` mit `waypoints=lat,lon|lat,lon`, `mode=drive`, `traffic=approximated`, `format=json`. `time` ist die Fahrzeit in Sekunden. Achtung: Hier steht die Breite zuerst, bei `bias` und `filter` die Länge.
+- **Fehler:** 4xx heißt, dass die Anfrage so nicht geht, 5xx ein Problem beim Dienst. Beides führt zur Notlösung oben.
 
 ## Technik
 
