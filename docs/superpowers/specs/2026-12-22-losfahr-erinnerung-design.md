@@ -119,8 +119,16 @@ Ergebnis: TomTom und Mapbox passen nach ihren Bedingungen nicht. Vorschlag ist j
 | [TomTom](https://docs.tomtom.com/legal/terms-and-conditions) (Stand 1.12.2026) | nein | 11.4: Ergebnisse speichern verboten, außer so lange, wie die Antwort es erlaubt. Die erlaubte App ist als eine mit „Asset Management“ (Verfolgen und Planen von Fahrzeugen, Personen und Gütern) beschrieben, ein Kalender ist nicht klar gedeckt. Nutzer müssten eigene Endnutzer-Bedingungen annehmen (12). |
 | [Mapbox](https://www.mapbox.com/legal/product-terms) (Product Terms Oktober 2026) | nein | 2.10.1: Fahrzeiten dürfen nicht gespeichert werden. 2.7.5: Restaurants und andere Orte nur zusammen mit einer Mapbox-Karte. |
 | [openrouteservice](https://account.heigit.org/info/tos) | nein | Keine persönlichen Daten erlaubt, eine Heimatadresse ist eine. Nur 2.000 Routen am Tag, Ergebnisse unter CC-BY-SA. |
-| [HERE](https://www.here.com/en-gb/terms/here-platform-terms) | offen | Speichern bis 30 Tage erlaubt, wenn die Antwort nichts anderes sagt. Preise und Kontingent stehen nicht öffentlich auf der Preisseite. |
+| [HERE](https://www.here.com/en-gb/terms/here-platform-terms) | nur mit schriftlicher Zusage | Technisch am besten, aber wenig kostenlos und ein Kostenrisiko, siehe unten. |
 | **[Geoapify](https://www.geoapify.com/pricing/)** | ja [Vorschlag] | Kostenlos auch in veröffentlichten Apps, ohne Kreditkarte. [Speichern ist erlaubt](https://www.geoapify.com/geocoding-api/), wenn die Quelle genannt wird. Sucht Adressen und Orte. |
+
+HERE im Einzelnen, auf Timos Wunsch genauer geprüft:
+
+- **Dafür:** Ankunftszeit fürs Auto mit [Live-Verkehr und Erfahrungswerten](https://docs.here.com/routing/docs/routing-v8-time-dependent-routing), Suche nach Ortsnamen, Speichern bis 30 Tage, wenn die Antwort nichts anderes sagt.
+- **Kontingent:** Laut [Preisseite](https://www.here.com/get-started/pricing) sind im Monat 5.000 Routen mit Verkehr und 5.000 Ortssuchen kostenlos, danach je 2,33 € für 1.000. Bei 3 Routen je Termin und 20 Terminen je Nutzer reicht das für etwa 80 Nutzer; danach kostet ein Nutzer grob 15 bis 20 Cent im Monat. Ohne Verkehr wären es 30.000 Routen, dann fehlt aber der Vorteil gegenüber Geoapify.
+- **Kostenrisiko:** HERE verlangt laut [eigenem Blog](https://www.here.com/learn/blog/how-to-get-started-with-here-platform) eine Kreditkarte. Eine feste Kostengrenze war nicht zu finden, nur Warnungen. Der Schlüssel liegt in der App, und für Missbrauch zahlt der Inhaber.
+- **Erlaubnis unklar:** Der Base Plan [schließt „Asset Management“ aus](https://www.here.com/get-started/pricing/base-plan-restrictions). Dazu zählt schon das Berechnen von Routen für eine Person, ausdrücklich auch den Nutzer der App, wenn sie mit dem Dienst „actively managed“ wird. Ob ein Kalender darunter fällt, kann nur HERE sagen.
+- Nutzern müssen HEREs Endnutzer-Bedingungen verbindlich gezeigt werden.
 
 Was Geoapify für den Entwurf bedeutet:
 
