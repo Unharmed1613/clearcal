@@ -13,6 +13,7 @@ clearcal will remind the user when to leave for an event with a location. That n
 ## Consequences
 
 - Only the location of the event and the start are sent, never title, description or guests.
-- The free quota is shared by all users of the app and can run out. The provider sits behind an interface so it can be replaced.
+- The provider is Geoapify's free plan (Timo, 2026-12-22). TomTom and Mapbox forbid storing travel times, HERE needs a payment card and written permission. Geoapify has no live traffic, so a configurable margin is added.
+- The free quota is shared by all users of the app and can run out. clearcal then estimates from the straight-line distance and says so. The provider sits behind an interface so it can be replaced, also by a server of our own.
 - Background location needs Google Play's approval, which may be refused. It ships separately, after the home address version.
 - The feature comes after 1.0; version 1.0 keeps the promise of ADR 0005.

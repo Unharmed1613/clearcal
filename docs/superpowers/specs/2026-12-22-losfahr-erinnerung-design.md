@@ -36,12 +36,13 @@ Ab Werk ist alles aus. [Timo] Die Einrichtung erklärt einmal, was es gibt; dies
 - Unter der Auswahl steht, was an wen geht: Start und Ziel an den Routendienst, mit Namen und Link zu dessen Datenschutz. Titel, Beschreibung und Gäste werden nie gesendet. [Vorschlag]
 - Wer clearcal schon benutzt, bekommt die Seite nach dem Update nicht aufgedrängt, sondern findet sie in den Einstellungen. [Vorschlag]
 - Vorlauf vor der Abfahrt: 10 Minuten, einstellbar. [Vorschlag nach dem Makro]
+- Zuschlag auf die Fahrzeit für Staus: 0, 10, 20 oder 30 %, ab Werk 10 %. Die angezeigte Fahrzeit enthält ihn. [Vorschlag]
 - Im einzelnen Termin lässt sich die Losfahr-Erinnerung ausschalten. Bei einer Serie fragt clearcal wie in 1.0: nur dieser, dieser und alle folgenden, alle. [Vorschlag]
 - Je Kalender ein- und ausschaltbar. Vorausgewählt sind sichtbare Kalender, in die man schreiben darf; Feiertage und Geburtstage zählen nie. So lässt sich ein geteilter Familienkalender ausnehmen, damit nicht der Zahnarzttermin eines anderen „Jetzt losfahren“ auslöst. [Vorschlag]
 
 ## Beim Anlegen eines Termins
 
-Sobald ein Ort eingetragen ist, rechnet clearcal die Fahrzeit von zu Hause, für die Ankunft zum Terminbeginn. [Timo: gleich beim Anlegen, von zu Hause]
+Sobald ein Ort eingetragen ist, rechnet clearcal die Fahrzeit von zu Hause und daraus die Abfahrt, damit man zum Terminbeginn da ist. [Timo: gleich beim Anlegen, von zu Hause]
 
 ```
 Essen mit Anna
@@ -69,8 +70,9 @@ Losfahren  18:25, Erinnerung um 18:15
 ## Nachrechnen
 
 - Ändern sich Ort, Beginn oder Heimatadresse, rechnet clearcal neu. [Timo: regelmäßig prüfen; Einzelheiten: Vorschlag]
-- Zusätzlich 2 Stunden und noch einmal 30 Minuten vor der geplanten Mitteilung, weil sich der Verkehr ändert. Jede der beiden Prüfungen läuft höchstens einmal je Termin. Verschiebt die erste die Mitteilung, richtet sich die zweite nach der neuen Zeit. [Vorschlag]
-- **Mit Standort** gilt bei diesen beiden Prüfungen der aktuelle, ungefähre Standort als Start. Liegt er nah an der Heimatadresse oder ist er nicht verfügbar, gilt zu Hause. [Timo: Standort als Angebot; Einzelheiten: Vorschlag] Zu keiner anderen Zeit fragt clearcal den Standort im Hintergrund ab.
+- Von zu Hause wird sonst nicht nachgerechnet: Der Routendienst kennt keinen aktuellen Verkehr, es käme dasselbe heraus.
+- **Mit Standort** rechnet clearcal zusätzlich 2 Stunden und noch einmal 30 Minuten vor der geplanten Mitteilung. Jede der beiden Prüfungen läuft höchstens einmal je Termin. Verschiebt die erste die Mitteilung, richtet sich die zweite nach der neuen Zeit. [Vorschlag]
+- Bei diesen beiden Prüfungen gilt der aktuelle, ungefähre Standort als Start. Liegt er nah an der Heimatadresse oder ist er nicht verfügbar, gilt zu Hause. [Timo: Standort als Angebot; Einzelheiten: Vorschlag] Zu keiner anderen Zeit fragt clearcal den Standort im Hintergrund ab.
 - Wer unterwegs weiter weg ist, als die 2 Stunden reichen, bekommt die Meldung erst bei dieser Prüfung, dann mit „Jetzt losfahren“. Diese Grenze ist bewusst: Häufigere Standortabfragen wären dafür der Preis.
 - Der Wecker steht ab der ersten Berechnung. Schlägt eine Prüfung fehl, bleibt die letzte bekannte Zeit gültig.
 
@@ -96,23 +98,17 @@ Losfahren  18:25, Erinnerung um 18:15
 
 ## Routendienst
 
-Er muss Orte mit Namen finden, eine Ankunftszeit annehmen und Verkehr kennen. Die Server aus dem Makro scheiden aus: OSRM ist ein Demo-Server, und [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) begrenzt die Anfragen für die ganze App zusammen und rät von regelmäßigen App-Abfragen stark ab.
+**Geoapify**, kostenloser Tarif. [Timo, 22.12.2026] Es findet Adressen und Orte mit Namen, ist in veröffentlichten Apps kostenlos, und Ergebnisse dürfen gespeichert werden. Live-Verkehr kennt es nicht; das ist bewusst in Kauf genommen.
 
-| Dienst | Kostenlos im Monat | Befund (22.12.2026) |
-| --- | --- | --- |
-| **[TomTom](https://docs.tomtom.com/pricing)** – Kandidat [Vorschlag] | 20.000 Routen, 20.000 Adressen, Ortssuche 5.000 bis 10.000, ohne Kreditkarte | rechnet mit Verkehr und Ankunftszeit; Nutzungsbedingungen waren nicht lesbar |
-| [Mapbox](https://www.mapbox.com/pricing) – Ersatz | 100.000 Routen, 100.000 Adressen | mit Ankunftszeit nur Erfahrungswerte; Orte aus der kostenlosen Suche darf man nicht speichern |
-| [Google](https://developers.google.com/maps/billing-and-pricing/pricing) | 5.000 bis 10.000 Routen | keine Ankunftszeit fürs Auto; Speichern der Fahrzeit offenbar nicht erlaubt |
-
-- Mit einer Berechnung und zwei Prüfungen je Termin reichen 20.000 Routen für rund 6.600 Termine im Monat, alle Nutzer zusammen. Bei 20 Terminen mit Ort je Nutzer sind das höchstens etwa 330 Nutzer. Änderungen kommen dazu, und die Ortssuche mit Namen kann früher leer sein.
-- clearcal gibt von sich aus kein Geld aus: Es bleibt beim kostenlosen Kontingent, mit einer Obergrenze je Gerät und Tag. Wird es knapp, entscheidet Timo über einen bezahlten Tarif oder einen anderen Dienst. [Vorschlag]
-- Der Dienst steckt hinter einer eigenen Schnittstelle, damit er sich austauschen lässt.
+- Der Dienst steckt hinter einer eigenen Schnittstelle, damit er sich austauschen lässt, zum Beispiel gegen HERE mit Live-Verkehr.
 - Der Schlüssel liegt in der App und lässt sich auslesen. Er kommt nicht ins öffentliche Repo und wird beim Anbieter so weit wie möglich auf clearcal beschränkt.
-- Ist das Kontingent leer, gilt die letzte bekannte Fahrzeit, sonst der Hinweis ohne Fahrzeit.
+- clearcal gibt von sich aus kein Geld aus: Es bleibt beim kostenlosen Kontingent, mit einer Obergrenze je Gerät und Tag. Wird es knapp, entscheidet Timo über einen bezahlten Tarif oder einen anderen Dienst. [Vorschlag]
+- **Notlösung:** Ist der Ort schon gefunden, aber das Kontingent leer oder der Dienst nicht erreichbar, gilt die letzte bekannte Fahrzeit. Gibt es keine, schätzt clearcal auf dem Handy aus der Luftlinie und zeigt „geschätzt ca. 40 Min.“. Sobald der Dienst antwortet, ersetzt die berechnete Zeit die Schätzung. [Vorschlag] Umwegfaktor und Tempo wählt der Bauplan, im Zweifel lieber zu früh erinnern.
+- Ist auch der Ort nicht gefunden, kommt der Hinweis ohne Fahrzeit.
 
 ### Prüfung der Bedingungen (22.12.2026)
 
-Ergebnis: TomTom und Mapbox passen nach ihren Bedingungen nicht. Vorschlag ist jetzt **Geoapify**; das wartet auf Timos Entscheidung, weil es keinen Live-Verkehr kennt.
+Ergebnis: Geoapify gewählt. TomTom und Mapbox passen nach ihren Bedingungen nicht, HERE nur mit schriftlicher Zusage. Schon vorher ausgeschieden: OSRM und [Nominatim](https://operations.osmfoundation.org/policies/nominatim/), weil ihre öffentlichen Server nicht für verbreitete Apps gedacht sind, und Google, weil es fürs Auto keine Ankunftszeit annimmt und das Speichern der Fahrzeit offenbar nicht erlaubt. Ein eigener Server mit OpenStreetMap-Daten wäre möglich, kostet aber Miete und Pflege und wäre ohne eigene Verkehrsdaten nicht genauer.
 
 | Dienst | Passt? | Grund |
 | --- | --- | --- |
@@ -120,7 +116,7 @@ Ergebnis: TomTom und Mapbox passen nach ihren Bedingungen nicht. Vorschlag ist j
 | [Mapbox](https://www.mapbox.com/legal/product-terms) (Product Terms Oktober 2026) | nein | 2.10.1: Fahrzeiten dürfen nicht gespeichert werden. 2.7.5: Restaurants und andere Orte nur zusammen mit einer Mapbox-Karte. |
 | [openrouteservice](https://account.heigit.org/info/tos) | nein | Keine persönlichen Daten erlaubt, eine Heimatadresse ist eine. Nur 2.000 Routen am Tag, Ergebnisse unter CC-BY-SA. |
 | [HERE](https://www.here.com/en-gb/terms/here-platform-terms) | nur mit schriftlicher Zusage | Technisch am besten, aber wenig kostenlos und ein Kostenrisiko, siehe unten. |
-| **[Geoapify](https://www.geoapify.com/pricing/)** | ja [Vorschlag] | Kostenlos auch in veröffentlichten Apps, ohne Kreditkarte. [Speichern ist erlaubt](https://www.geoapify.com/geocoding-api/), wenn die Quelle genannt wird. Sucht Adressen und Orte. |
+| **[Geoapify](https://www.geoapify.com/pricing/)** | **gewählt** [Timo] | Kostenlos auch in veröffentlichten Apps, ohne Kreditkarte. [Speichern ist erlaubt](https://www.geoapify.com/geocoding-api/), wenn die Quelle genannt wird. Sucht Adressen und Orte. |
 
 HERE im Einzelnen, auf Timos Wunsch genauer geprüft:
 
@@ -132,7 +128,7 @@ HERE im Einzelnen, auf Timos Wunsch genauer geprüft:
 
 Was Geoapify für den Entwurf bedeutet:
 
-- **Kein Live-Verkehr und keine Ankunftszeit.** `traffic=approximated` rechnet nur auf Straßen langsamer, die oft voll sind ([Doku](https://apidocs.geoapify.com/docs/routing/)). Staus und Uhrzeit spielen keine Rolle. Ausgleich: einstellbarer Zuschlag auf die Fahrzeit.
+- **Kein Live-Verkehr und keine Ankunftszeit.** `traffic=approximated` rechnet nur auf Straßen langsamer, die oft voll sind ([Doku](https://apidocs.geoapify.com/docs/routing/)). Staus und Uhrzeit spielen keine Rolle. Ausgleich: der einstellbare Zuschlag.
 - **Von zu Hause wird nicht mehr regelmäßig nachgerechnet,** weil immer dasselbe herauskäme. Nur mit Standort bleiben die beiden Prüfungen.
 - **Kontingent:** 3.000 Punkte am Tag, 1 je Ortssuche und 1 je Route. Von zu Hause sind das etwa 1.500 neue Termine am Tag, bei 20 Terminen je Nutzer und Monat grob 2.200 Nutzer. Danach ab 49 € im Monat.
 - **Pflichtangaben:** „Powered by Geoapify“ mit Link und „© OpenStreetMap“ nahe bei der Fahrzeit.
