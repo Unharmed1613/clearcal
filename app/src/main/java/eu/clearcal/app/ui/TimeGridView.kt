@@ -49,6 +49,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -164,7 +165,7 @@ private fun DayHeader(day: LocalDate, isToday: Boolean, isWeek: Boolean, modifie
     ) {
         Text(
             if (isWeek) formats.shortWeekday(day.dayOfWeek) else formats.weekday(day.dayOfWeek),
-            color = colors.body, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1,
+            color = colors.body, autoSize = shrinkFrom(13.sp), lineHeight = 17.sp, maxLines = 1, softWrap = false,
         )
         Box(
             Modifier.size(with(LocalDensity.current) { 20.sp.toDp() } + 10.dp)
@@ -298,9 +299,14 @@ private fun Block(place: Placed, day: LocalDate, now: Now, isWeek: Boolean, modi
             .clearAndSetSemantics { contentDescription = spoken }.padding(horizontal = if (isWeek) 2.dp else 6.dp, vertical = 2.dp),
     ) {
         val room = minutesToDp(place.endMinute - place.startMinute) - 5.dp
-        val lines = with(LocalDensity.current) { (room / lineHeight.toDp()).toInt() }.coerceAtLeast(1)
+        val fitting = with(LocalDensity.current) { (room / lineHeight.toDp()).toInt() }
+        val lines = fitting.coerceAtLeast(1)
+        val fontSize = if (isWeek) 11.sp else 13.sp
         Text(
-            titleOf(occurrence), color = text, fontSize = if (isWeek) 11.sp else 13.sp, lineHeight = lineHeight,
+            titleOf(occurrence), color = text, fontSize = fontSize,
+            // A short event with a large font: smaller text instead of half a line.
+            autoSize = if (fitting == 0) shrinkFrom(fontSize) else null,
+            lineHeight = if (fitting == 0) TextUnit.Unspecified else lineHeight,
             fontWeight = FontWeight.Medium, maxLines = if (isWeek) lines else minOf(lines, 2),
             overflow = if (isWeek) TextOverflow.Clip else TextOverflow.Ellipsis,
         )

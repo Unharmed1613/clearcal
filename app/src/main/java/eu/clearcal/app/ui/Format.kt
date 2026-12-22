@@ -4,6 +4,7 @@ import android.app.LocaleManager
 import android.content.Context
 import android.os.Build
 import android.text.format.DateFormat
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -12,6 +13,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearcal.app.CalendarViewModel
 import eu.clearcal.app.R
@@ -80,3 +83,6 @@ fun timeText(time: DayTime): String {
         is DayTime.Until -> stringResource(R.string.until, formats.time(time.end))
     }
 }
+
+/** For short labels in narrow places: smaller rather than cut off when the font is large. */
+fun shrinkFrom(size: TextUnit): TextAutoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = size, stepSize = 0.5.sp)

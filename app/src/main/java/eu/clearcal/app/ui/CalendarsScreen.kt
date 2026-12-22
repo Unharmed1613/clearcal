@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -145,7 +146,7 @@ private fun WeekStart(chosen: DayOfWeek?, onChoose: (DayOfWeek?) -> Unit) {
             Text(stringResource(R.string.week_starts_on), color = colors.heading, fontSize = 16.sp, lineHeight = 21.sp)
             Text(chosen?.let(formats::weekday) ?: region, color = colors.body, fontSize = 14.sp, lineHeight = 19.sp)
         }
-        DropdownMenu(open, onDismissRequest = { open = false }) {
+        DropdownMenu(open, onDismissRequest = { open = false }, offset = DpOffset(16.dp, 0.dp)) {
             for (day in listOf(null, DayOfWeek.MONDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)) {
                 DropdownMenuItem(
                     text = { Text(day?.let(formats::weekday) ?: region, fontSize = 16.sp) },

@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -111,7 +112,7 @@ private fun Month(
         repeat(7) {
             Text(
                 formats.shortWeekday(rule.firstDay.plus(it.toLong())), Modifier.weight(1f), color = colors.body,
-                fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1,
+                autoSize = shrinkFrom(13.sp), textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
             )
         }
     }
@@ -121,14 +122,17 @@ private fun Month(
         val days by remember(grid) { viewModel.days(grid.first(), grid.last()) }.collectAsStateWithLifecycle(emptyMap())
         Column(Modifier.padding(horizontal = 8.dp)) {
             for (week in grid.chunked(7)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row {
                     if (weekNumbers) {
                         val number = rule.weekNumber(week.first())
                         val spoken = stringResource(R.string.week_number, number)
-                        Text(
-                            "$number", Modifier.width(gutter).semantics { contentDescription = spoken },
-                            color = colors.body, fontSize = 11.sp, maxLines = 1,
-                        )
+                        // As high as the circle of a day, so that both numbers are on one line.
+                        Box(Modifier.width(gutter).padding(top = 2.dp).height(daySize()), Alignment.CenterStart) {
+                            Text(
+                                "$number", Modifier.semantics { contentDescription = spoken },
+                                color = colors.body, fontSize = 11.sp, maxLines = 1,
+                            )
+                        }
                     }
                     for (day in week) {
                         DayCell(
@@ -141,6 +145,10 @@ private fun Month(
         }
     }
 }
+
+/** Grows with the font size. */
+@Composable
+private fun daySize(): Dp = with(LocalDensity.current) { 22.sp.toDp() } + 12.dp
 
 @Composable
 private fun DayCell(
@@ -162,9 +170,8 @@ private fun DayCell(
             .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val size = with(LocalDensity.current) { 22.sp.toDp() } + 12.dp
         Box(
-            Modifier.size(size)
+            Modifier.size(daySize())
                 .then(if (isSelected) Modifier.border(2.dp, colors.mark, CircleShape) else Modifier)
                 .then(if (isToday) Modifier.padding(4.dp).background(colors.action, CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
