@@ -73,6 +73,18 @@ _Avoid_: export (an export is a one-off the user triggers)
 
 ## Later
 
+**Leave reminder**:
+A notification clearcal shows itself shortly before the user has to leave for an **Event** with a location, timed by the **Travel time**. It is not a **Reminder** and is never written to the **Event**.
+_Avoid_: departure alarm, travel reminder
+
+**Travel time**:
+The estimated drive to an **Event**'s location, from **Home** or from the current location. Shown in clearcal only, never written to the **Event**.
+_Avoid_: commute, ETA
+
+**Home**:
+The address the user entered as the usual start for **Travel time**. It stays on the phone, apart from being sent to the routing service as a start.
+_Avoid_: base, default location
+
 **Task**:
 A to-do with a due date from cleartasks or another task app, shown next to **Events**. It is never an **Event**.
 _Avoid_: todo, Aufgabe (in code)
