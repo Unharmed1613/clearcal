@@ -27,6 +27,10 @@ _Avoid_: vacation calendar, Ferien
 **Birthday calendar**:
 The birthdays read from the phone's contacts, shown like a calendar.
 
+**Default calendar**:
+The one **Phone calendar** the user picked for new **Events**. Each **Event** can still go to another.
+_Avoid_: standard calendar, main calendar
+
 ## Events
 
 **Event**:
@@ -55,10 +59,16 @@ _Avoid_: natural language input, smart add, Texterkennung (in code)
 A continuous list of upcoming **Occurrences**, grouped by day.
 _Avoid_: list view, schedule
 
+## Sync
+
+**Conflict**:
+An **Event** in a **CalDAV account** that changed on the phone and on the server since the last sync. A change on one side and a deletion on the other is not a **Conflict**: the change stands.
+_Avoid_: collision, merge
+
 ## Data
 
 **Backup**:
-The ICS file clearcal writes every day into a folder the user picked, keeping the last three.
+The ICS files clearcal writes every day into a folder the user picked, one per **Phone calendar** except the **Holiday calendar**, keeping the last three of each.
 _Avoid_: export (an export is a one-off the user triggers)
 
 ## Later

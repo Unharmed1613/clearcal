@@ -7,8 +7,8 @@ clearcal brings its own CalDAV sync, so the owner can use the calendar of their 
 ## Consequences
 
 - clearcal requests the INTERNET permission. Only the sync goes online, and only to the server the user entered. No analytics, no server of our own. The promise "no internet access" is replaced by "online only to your own calendar server".
-- Sign-in asks for server address, user name and password. The server address is found through `/.well-known/caldav` where possible, so for most providers the mail address is enough. Credentials live in Android's AccountManager, never in logs or backups.
-- The sync runs in the background (sync adapter, periodic and on change) and needs a conflict rule. The rule is fixed in the MVP spec.
+- Sign-in asks for server address, user name and password. The server address is found through `/.well-known/caldav` where possible, but not for every provider: Hetzner documents no discovery, so its address is built in (DAVx⁵ lists `https://webmail.your-server.de/rpc.php/`). Credentials live in Android's AccountManager, never in logs or backups.
+- The sync runs in the background (sync adapter, periodic and on change) and needs a conflict rule. The rule is in ADR 0006.
 - DAVx⁵ is GPL-3 and cannot be copied into clearcal, whose licence is source-available, not open source. Only libraries whose licence allows this are used, checked before use (candidates: dav4jvm, ical4j).
 - Tasks (VTODO) are not synced by clearcal. Whether cleartasks gets a sync of its own is decided there (see ADR 0003).
 - Development and tests run against a local CalDAV server (for example Radicale in a container). Tests against Hetzner stay few and spaced out, because too many requests get the shared IP blocked.
