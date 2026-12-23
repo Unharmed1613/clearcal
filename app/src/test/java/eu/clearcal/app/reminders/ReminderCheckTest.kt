@@ -77,9 +77,18 @@ class ReminderCheckTest {
 
     @Test fun `a clock set back does not silence later reminders`() = runTest {
         state.time = Instant.parse("2027-06-01T00:00:00Z")
+        // Nobody opened clearcal since, so the reminder itself is the first to notice.
         check().run()
+        assertEquals(1, shown.size)
         assertEquals(Instant.parse(now), state.time)
         now = "2026-12-24T13:50:00Z"
+        check().run()
+        assertEquals(2, shown.size)
+    }
+
+    @Test fun `a clock corrected by seconds notifies once`() = runTest {
+        check().run()
+        now = "2026-12-24T13:00:02Z"
         check().run()
         assertEquals(1, shown.size)
     }

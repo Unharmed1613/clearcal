@@ -56,6 +56,9 @@ sealed interface FormStep {
     data class AskScope(val scopes: List<SeriesScope>, val resets: Map<SeriesScope, Int>) : FormStep
     data object AskOverwrite : FormStep
     data object Gone : FormStep
+
+    /** The series is still there. */
+    data object OccurrenceGone : FormStep
     data object Failed : FormStep
     data object NoCalendar : FormStep
 
@@ -90,6 +93,10 @@ class EventFormViewModel(
 
     /** Those an event of the chosen calendar can have. */
     val colors: StateFlow<List<Int>> = _colors.asStateFlow()
+
+    /** An occurrence changed on its own belongs to the rule of its series. */
+    val canRepeat: Boolean = (start as? FormStart.Edit)?.details?.seriesId == null
+    val canChangeCalendar: Boolean = (start as? FormStart.Edit)?.details?.canChangeCalendar ?: true
 
     private var isSaving = false
     private var scope: SeriesScope? = null
@@ -129,6 +136,7 @@ class EventFormViewModel(
 
     /** An event color the other calendar does not know goes. */
     fun choose(calendar: PhoneCalendar) {
+        if (!canChangeCalendar) return
         change { it.withCalendar(calendar) }
         viewModelScope.launch {
             val colors = events.eventColors(calendar.id)
@@ -154,8 +162,11 @@ class EventFormViewModel(
         write { form -> if (start is FormStart.Edit) update(start.details, form, overwrite) else create(form) }
     }
 
-    /** After the event was deleted elsewhere. */
-    fun saveAsNew() = write(::create)
+    /** After the event was deleted elsewhere. One occurrence does not become a second series. */
+    fun saveAsNew() {
+        val isSingle = _step.value == FormStep.OccurrenceGone || scope == SeriesScope.THIS
+        write { create(it, isSingle) }
+    }
 
     private fun write(step: suspend (FormState) -> FormStep) {
         val form = _state.value ?: return
@@ -170,8 +181,8 @@ class EventFormViewModel(
         }
     }
 
-    private suspend fun create(form: FormState): FormStep {
-        val draft = form.toDraft(isNew = true)
+    private suspend fun create(form: FormState, isSingle: Boolean = false): FormStep {
+        val draft = form.toDraft(isNew = true).let { if (isSingle) it.copy(rule = null) else it }
         return if (events.create(draft) == null) FormStep.Failed else done(draft)
     }
 
@@ -187,8 +198,9 @@ class EventFormViewModel(
             }
         }
         val result = if (overwrite) {
-            val current = events.current(details) ?: return FormStep.Gone
-            events.update(current, merge(details.draft, current.draft, draft), chosen)
+            // Without it, update knows whether only the occurrence is gone.
+            val current = events.current(details)
+            if (current == null) events.update(details, draft, chosen) else events.update(current, merge(details.draft, current.draft, draft), chosen)
         } else {
             events.update(details, draft, chosen)
         }
@@ -196,6 +208,7 @@ class EventFormViewModel(
             SaveResult.SAVED -> done(draft)
             SaveResult.CHANGED_ELSEWHERE -> FormStep.AskOverwrite
             SaveResult.GONE -> FormStep.Gone
+            SaveResult.OCCURRENCE_GONE -> FormStep.OccurrenceGone
             SaveResult.NOT_WRITABLE, SaveResult.FAILED -> FormStep.Failed
         }
     }

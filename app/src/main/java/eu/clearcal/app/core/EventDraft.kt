@@ -34,7 +34,10 @@ data class EventDetails(
     val hasGuests: Boolean,
     /** RDATE, EXRULE or several RRULEs. */
     val hasExtraDates: Boolean,
-) : Serializable
+) : Serializable {
+    /** The other calendar gets a copy, and guests, extra dates and the tie to a series would be missing there. */
+    val canChangeCalendar: Boolean get() = !hasGuests && !hasExtraDates && seriesId == null
+}
 
 /** TIME is span and zone. */
 enum class DraftField { CALENDAR, TITLE, LOCATION, DESCRIPTION, TIME, RULE, REMINDERS, COLOR }

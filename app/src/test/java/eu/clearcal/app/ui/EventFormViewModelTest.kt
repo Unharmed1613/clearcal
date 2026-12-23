@@ -166,6 +166,35 @@ class EventFormViewModelTest {
         assertEquals(FormStep.Done(day), form.step.value)
     }
 
+    /** What saving as a new event creates after [result]. */
+    private fun savedAsNew(details: EventDetails, scope: SeriesScope?, result: SaveResult): Pair<FormStep, String?> {
+        val form = form(FormStart.Edit(details), SavedStateHandle())
+        events.stored = details
+        form.type("Mine", reading)
+        events.result = result
+        form.save(scope)
+        val step = form.step.value
+        events.result = SaveResult.SAVED
+        form.saveAsNew()
+        return step to events.created.last().rule
+    }
+
+    @Test fun `one occurrence saved as new does not become a second series`() {
+        val series = details(draft(title = "Old", rule = "FREQ=WEEKLY"))
+        assertEquals(FormStep.Gone to null, savedAsNew(series, SeriesScope.THIS, SaveResult.GONE))
+        assertEquals(FormStep.Gone to "FREQ=WEEKLY", savedAsNew(series, SeriesScope.ALL, SaveResult.GONE))
+        // The series is still there.
+        assertEquals(FormStep.OccurrenceGone to null, savedAsNew(series, SeriesScope.ALL, SaveResult.OCCURRENCE_GONE))
+        assertEquals(FormStep.OccurrenceGone to null, savedAsNew(series, SeriesScope.THIS, SaveResult.OCCURRENCE_GONE))
+    }
+
+    @Test fun `an event with guests keeps its calendar`() {
+        val form = edit(details(hasGuests = true))
+        assertFalse(form.canChangeCalendar)
+        form.choose(calendar(3))
+        assertEquals(1L, form.state.value!!.calendarId)
+    }
+
     @Test fun `an event that is gone while overwriting is noticed`() {
         val form = edit(details())
         form.type("Mine", reading)

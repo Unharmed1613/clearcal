@@ -152,4 +152,7 @@
     <string name="color_violet">Violet</string>
     <string name="color_pink">Pink</string>
     <string name="color_gray">Gray</string>
+    <string name="occurrence_gone">This occurrence was moved or deleted elsewhere in the meantime. Its series is still there.</string>
+    <string name="save_as_single">Save as single event</string>
+    <string name="calendar_hidden_here">This calendar is hidden in clearcal: you will not see the event here, and clearcal does not remind you of it.</string>
 </resources>

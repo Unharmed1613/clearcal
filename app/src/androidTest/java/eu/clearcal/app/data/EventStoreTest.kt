@@ -462,6 +462,48 @@ class EventStoreTest {
         shown()
     }
 
+    @Test fun whatWouldGetLostInAnotherCalendarStays() {
+        val other = newCalendar()
+        val invited = calendar.event()
+        calendar.guest(invited, TestCalendar.OWNER)
+        calendar.guest(invited, "guest@example.org")
+        val extra = calendar.event(Events.RRULE to "FREQ=WEEKLY;COUNT=2", Events.RDATE to "20270301T140000Z")
+        val series = series("FREQ=WEEKLY;COUNT=3")
+        val changed = calendar.exception(series, at("2026-12-08T15:00"), Events.TITLE to "Changed")
+        val before = calendar.instances()
+        for (event in listOf(invited to "2026-12-01T15:00", extra to "2026-12-01T15:00", changed to "2026-12-08T15:00")) {
+            assertEquals(NOT_WRITABLE, update(read(event.first, event.second)!!) { copy(calendarId = other.id) })
+        }
+        assertEquals(before, calendar.instances())
+        assertEquals(emptyList<Long>(), other.eventIds())
+        assertEquals(2, calendar.guests(invited).size)
+    }
+
+    @Test fun aChangedOccurrenceGetsNoRepetition() {
+        val series = series("FREQ=WEEKLY;COUNT=3")
+        val changed = calendar.exception(series, at("2026-12-08T15:00"), Events.TITLE to "Changed")
+        val before = calendar.instances()
+        assertEquals(NOT_WRITABLE, update(read(changed, "2026-12-08T15:00")!!, THIS) { copy(rule = "FREQ=DAILY;COUNT=2") })
+        assertEquals(before, calendar.instances())
+    }
+
+    @Test fun aMovedSeriesIsNotGone() {
+        val series = series("FREQ=WEEKLY;COUNT=3")
+        val open = read(series, "2026-12-08T15:00")!!
+        update(read(series, "2026-12-01T15:00")!!, ALL) { copy(span = span("2026-12-01T16:00", "2026-12-01T17:00")) }
+        val before = calendar.instances()
+        assertEquals("OCCURRENCE_GONE", update(open, ALL) { copy(title = "Mine") }.name)
+        assertEquals("OCCURRENCE_GONE", delete(open, ALL).name)
+        assertEquals(before, calendar.instances())
+    }
+
+    @Test fun aMonthlySeriesKeepsItsDayWhenAllMove() {
+        val series = calendar.event(Events.DTSTART to at("2027-01-28T15:00"), Events.RRULE to "FREQ=MONTHLY;COUNT=4")
+        val open = read(series, "2027-03-28T15:00")!!
+        assertEquals(SAVED, update(open, ALL) { copy(span = span("2027-03-27T15:00", "2027-03-27T16:00")) })
+        shown(hour("2027-01-27"), hour("2027-02-27"), hour("2027-03-27"), hour("2027-04-27"))
+    }
+
     @Test fun aFailingBatchChangesNothing() {
         val event = series("FREQ=WEEKLY;COUNT=4")
         val row = calendar.rowOf(event)

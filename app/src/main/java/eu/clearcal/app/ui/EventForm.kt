@@ -102,6 +102,7 @@ import eu.clearcal.app.core.withRepeat
 import eu.clearcal.app.data.PhoneCalendarSource
 import eu.clearcal.app.data.PhoneEventStore
 import eu.clearcal.app.data.settings
+import eu.clearcal.app.data.shows
 import eu.clearcal.app.ui.theme.LocalClearColors
 import kotlinx.coroutines.flow.drop
 import java.time.DayOfWeek
@@ -143,7 +144,8 @@ fun EventFormScreen(calendar: CalendarViewModel, page: Screen.Form, onClose: () 
         // Kept while the form is open, although showing the hint counts as seen.
         val showsGoogleHint = rememberHasGoogleCalendar() && settings?.let { rememberSaveable { !it.googleHintSeen } } == true
         state?.let {
-            Fields(it, calendars, reading, viewModel, page.start is FormStart.New, showsGoogleHint, calendar::setGoogleHintSeen)
+            val isHidden = calendars.find { calendar -> calendar.id == it.calendarId }?.let { calendar -> settings?.shows(calendar) } == false
+            Fields(it, calendars, reading, viewModel, page.start is FormStart.New, isHidden, showsGoogleHint, calendar::setGoogleHintSeen)
         }
     }
     if (leaving) {
@@ -170,6 +172,10 @@ private fun Questions(step: FormStep, viewModel: EventFormViewModel, onClose: ()
             stringResource(R.string.deleted_elsewhere), stringResource(R.string.save_as_new), viewModel::saveAsNew,
             stringResource(R.string.discard_mine), onNo = onClose, onDismiss = viewModel::dismiss,
         )
+        FormStep.OccurrenceGone -> Question(
+            stringResource(R.string.occurrence_gone), stringResource(R.string.save_as_single), viewModel::saveAsNew,
+            stringResource(R.string.discard_mine), onNo = onClose, onDismiss = viewModel::dismiss,
+        )
         FormStep.Failed -> Question(
             stringResource(R.string.save_failed), stringResource(R.string.ok), viewModel::dismiss, onDismiss = viewModel::dismiss,
         )
@@ -191,7 +197,7 @@ private fun rememberReading(weekStart: DayOfWeek?): TitleReading {
 @Composable
 private fun Fields(
     form: FormState, calendars: List<PhoneCalendar>, reading: TitleReading, viewModel: EventFormViewModel, isNew: Boolean,
-    showsGoogleHint: Boolean, onGoogleHint: () -> Unit,
+    isHidden: Boolean, showsGoogleHint: Boolean, onGoogleHint: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Title(form, reading, viewModel, isNew)
@@ -199,8 +205,10 @@ private fun Fields(
         val current = calendars.find { it.id == form.calendarId }
         ChoiceRow(
             stringResource(R.string.calendar), current?.name.orEmpty(), calendars, { it.name }, viewModel::choose,
+            enabled = viewModel.canChangeCalendar,
         ) { CalendarDot(it.color) }
-        Repetition(form, viewModel::change)
+        if (isHidden) Hint(R.string.calendar_hidden_here)
+        if (viewModel.canRepeat) Repetition(form, viewModel::change)
         val access = rememberNotificationAccess()
         Reminders(form, current?.maxReminders ?: 1, viewModel::change, onAdd = access.request)
         if (form.reminders.isNotEmpty()) {

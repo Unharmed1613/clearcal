@@ -159,6 +159,33 @@ class SeriesEditTest {
         assertEquals(listOf(THIS_AND_FOLLOWING, ALL), editScopes(special, otherDay.copy(rule = "FREQ=WEEKLY")))
     }
 
+    @Test fun `a monthly or yearly series does not move as a whole into another month`() {
+        for (rule in listOf("FREQ=MONTHLY", "FREQ=YEARLY")) {
+            val first = details(draft(timed("2027-05-01T15:00", "2027-05-01T16:00"), rule = rule))
+            val before = first.draft.copy(span = timed("2027-04-30T15:00", "2027-04-30T16:00"))
+            assertEquals(listOf(THIS, THIS_AND_FOLLOWING), editScopes(first, before))
+            assertEquals(listOf(THIS), editScopes(first.copy(hasGuests = true), before))
+            val sameMonth = first.draft.copy(span = timed("2027-05-02T15:00", "2027-05-02T16:00"))
+            assertEquals(listOf(THIS, THIS_AND_FOLLOWING, ALL), editScopes(first, sameMonth))
+        }
+    }
+
+    @Test fun `a monthly series moves to the chosen day of the month`() {
+        fun moved(first: String, old: String, new: String, rule: String) =
+            moveSeries(allDay(first), allDay(old), allDay(new), BERLIN, rule)
+        assertEquals(allDay("2027-02-27"), moved("2027-02-28", "2027-03-28", "2027-03-27", "FREQ=MONTHLY"))
+        // February has no 30th, so the series starts in March.
+        assertEquals(allDay("2027-03-30"), moved("2027-02-28", "2027-03-28", "2027-03-30", "FREQ=MONTHLY"))
+        assertEquals(allDay("2028-02-29"), moved("2026-02-28", "2028-02-28", "2028-02-29", "FREQ=YEARLY"))
+        assertEquals(allDay("2027-03-02"), moved("2027-02-28", "2027-03-07", "2027-03-09", "FREQ=WEEKLY"))
+    }
+
+    @Test fun `only an event without guests, extra dates and series can change its calendar`() {
+        assertEquals(listOf(true, true), listOf(details(), weekly).map { it.canChangeCalendar })
+        val others = listOf(details(hasGuests = true), details(hasExtraDates = true), details(seriesId = 9))
+        assertEquals(listOf(false, false, false), others.map { it.canChangeCalendar })
+    }
+
     @Test fun `scopes with guests, extra dates and changed occurrences`() {
         val title = weekly.draft.copy(title = "New")
         assertEquals(listOf(THIS, ALL), editScopes(weekly.copy(hasGuests = true), title))

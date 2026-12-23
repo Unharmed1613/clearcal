@@ -92,6 +92,16 @@ class IntentRequestTest {
         assertEquals(IntentRequest.ShowEvent(42, null), readIntent(event(Intent.ACTION_VIEW).putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, "x"), now))
     }
 
+    @Test fun endlessTextIsCut() {
+        val draft = draft(insert().putExtra(Events.TITLE, "a".repeat(500_000)).putExtra(Events.DESCRIPTION, "b".repeat(500_000)))!!
+        assertEquals(10_000 to 10_000, draft.title.length to draft.description.length)
+    }
+
+    @Test fun theBeginInTheAddressOfANotificationDoesNotMatter() = assertEquals(
+        IntentRequest.ShowEvent(42, null),
+        readIntent(Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.calendar/events/42?begin=1")), now),
+    )
+
     @Test fun unknownIntentIsNull() {
         for (intent in listOf(
             Intent(), Intent(Intent.ACTION_MAIN), Intent(Intent.ACTION_VIEW), Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/events/1")),

@@ -1,6 +1,7 @@
 package eu.clearcal.app
 
 import android.content.Intent
+import android.os.BadParcelableException
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Events
 import eu.clearcal.app.core.EventDraft
@@ -25,6 +26,7 @@ sealed interface IntentRequest {
 }
 
 private const val EVENT_LIST = "vnd.android.cursor.dir/event"
+private const val MAX_TEXT = 10_000
 private const val DAY_MILLIS = 86_400_000L
 
 /** Any app can send these, so whatever does not make sense is left out. null: only the app itself is meant. */
@@ -56,7 +58,7 @@ private fun readDraft(intent: Intent, now: Now): EventDraft? {
     val location = intent.text(Events.EVENT_LOCATION)
     val description = intent.text(Events.DESCRIPTION)
     val rule = intent.text(Events.RRULE).trim().takeIf(::isRule)
-    val allDay = intent.getBooleanExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, false)
+    val allDay = intent.read(false) { getBooleanExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, false) }
     val begin = intent.time(CalendarContract.EXTRA_EVENT_BEGIN_TIME)
     if (begin == null && !allDay && rule == null && listOf(title, location, description).all(String::isBlank)) return null
     val start = begin ?: now.time.atZone(now.zone).truncatedTo(ChronoUnit.HOURS).plusHours(1).toInstant()
@@ -76,9 +78,17 @@ private fun allDaySpan(begin: Instant, end: Instant?, phoneZone: ZoneId): Span.A
     return Span.AllDay(first, end?.minusMillis(1)?.atZone(zone)?.toLocalDate() ?: first)
 }
 
-private fun Intent.text(name: String): String = getCharSequenceExtra(name)?.toString().orEmpty()
+/** An endless text could not be kept while the app is in the background. */
+private fun Intent.text(name: String): String = read("") { getCharSequenceExtra(name)?.toString().orEmpty().take(MAX_TEXT) }
 
-private fun Intent.time(name: String): Instant? = getLongExtra(name, Long.MIN_VALUE).let(::plausible)
+private fun Intent.time(name: String): Instant? = read(null) { plausible(getLongExtra(name, Long.MIN_VALUE)) }
+
+/** Android fails on all extras if one is of a class that only the sender knows. */
+private fun <T> Intent.read(otherwise: T, read: Intent.() -> T): T = try {
+    read()
+} catch (_: BadParcelableException) {
+    otherwise
+}
 
 private fun plausible(millis: Long): Instant? = Instant.ofEpochMilli(millis).takeIf { it.atZone(ZoneOffset.UTC).toLocalDate() in Pages }
 

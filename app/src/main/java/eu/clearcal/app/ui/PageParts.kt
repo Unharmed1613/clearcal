@@ -97,13 +97,13 @@ fun SwitchRow(checked: Boolean, onChange: (Boolean) -> Unit, content: @Composabl
 @Composable
 fun <T> ChoiceRow(
     label: String, value: String, choices: List<T>, text: @Composable (T) -> String, onChoose: (T) -> Unit,
-    mark: (@Composable (T) -> Unit)? = null,
+    enabled: Boolean = true, mark: (@Composable (T) -> Unit)? = null,
 ) {
     val colors = LocalClearColors.current
     var open by remember { mutableStateOf(false) }
     Box {
         Column(
-            Modifier.fillMaxWidth().clickable(role = Role.DropdownList) { open = true }
+            Modifier.fillMaxWidth().clickable(enabled, role = Role.DropdownList) { open = true }
                 .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             Text(label, color = colors.heading, fontSize = 16.sp, lineHeight = 21.sp)

@@ -150,4 +150,7 @@
     <string name="color_violet">Violett</string>
     <string name="color_pink">Pink</string>
     <string name="color_gray">Grau</string>
+    <string name="occurrence_gone">Dieser Termin der Serie wurde inzwischen woanders verschoben oder gelöscht. Die Serie gibt es noch.</string>
+    <string name="save_as_single">Als einzelnen Termin sichern</string>
+    <string name="calendar_hidden_here">Dieser Kalender ist in clearcal ausgeblendet: Du siehst den Termin hier nicht, und clearcal erinnert nicht daran.</string>
 </resources>

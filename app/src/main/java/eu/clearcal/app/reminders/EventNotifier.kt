@@ -60,7 +60,11 @@ class EventNotifier(private val context: Context) : Notifier {
 
     private fun opening(occurrence: Occurrence, key: String): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
-            .setData(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, occurrence.eventId))
+            // The begin in the address keeps the occurrences apart. Otherwise Android would only bring back the page of the last one.
+            .setData(
+                ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, occurrence.eventId).buildUpon()
+                    .appendQueryParameter("begin", "${occurrence.span.beginInstant.toEpochMilli()}").build(),
+            )
             .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, occurrence.span.beginInstant.toEpochMilli())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return PendingIntent.getActivity(

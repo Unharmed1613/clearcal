@@ -6,6 +6,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -111,14 +112,19 @@ fun editScopes(details: EventDetails, changed: EventDraft): List<SeriesScope> {
         val special = old.rule == null || parseSimpleRule(old.rule, old.span.firstDay(old.zone), old.zone) == null
         if (details.hasExtraDates || otherDay && special) return listOf(SeriesScope.THIS)
     }
+    // From 1 May to 30 April is not a day of the month that all others could move to.
+    val otherMonth = old.rule.hasMonthDay() &&
+        YearMonth.from(old.span.firstDay(old.zone)) != YearMonth.from(changed.span.firstDay(old.zone))
     return SeriesScope.entries.filter {
         when (it) {
             SeriesScope.THIS -> DraftField.RULE !in fields
             SeriesScope.THIS_AND_FOLLOWING -> !details.hasGuests && !details.hasExtraDates
-            SeriesScope.ALL -> true
+            SeriesScope.ALL -> !otherMonth
         }
-    }
+    }.ifEmpty { listOf(SeriesScope.ALL) }
 }
+
+private fun String?.hasMonthDay() = this != null && partsOf(this).orEmpty().any { it.first == "FREQ" && it.second.uppercase() in setOf("MONTHLY", "YEARLY") }
 
 fun deleteScopes(details: EventDetails): List<SeriesScope> = when {
     !details.isSeries -> listOf(SeriesScope.ALL)
@@ -152,9 +158,19 @@ fun splitRule(rule: String, cut: Instant, allDay: Boolean, passed: Int): RuleSpl
 
 private fun Span.firstDay(zone: ZoneId): LocalDate = days(zone).start
 
-/** Moves the first occurrence like the edited one, in local time. */
-fun moveSeries(first: Span, old: Span, new: Span, zone: ZoneId): Span {
-    val day = first.firstDay(zone).plusDays(ChronoUnit.DAYS.between(old.firstDay(zone), new.firstDay(zone)))
+/** Moves the first occurrence like the edited one, in local time. [rule] is the one before the change. */
+fun moveSeries(first: Span, old: Span, new: Span, zone: ZoneId, rule: String? = null): Span {
+    val from = old.firstDay(zone)
+    val to = new.firstDay(zone)
+    val start = first.firstDay(zone)
+    val isSameMonth = from != to && YearMonth.from(from) == YearMonth.from(to)
+    val day = if (rule.hasMonthDay() && isSameMonth && start.dayOfMonth == from.dayOfMonth) {
+        // Months are not equally long, so the day of the month counts. The rule skips those without it too.
+        val step = if (partsOf(rule!!)!!.any { it.first == "FREQ" && it.second.uppercase() == "YEARLY" }) 12L else 1L
+        generateSequence(YearMonth.from(start)) { it.plusMonths(step) }.first { it.isValidDay(to.dayOfMonth) }.atDay(to.dayOfMonth)
+    } else {
+        start.plusDays(ChronoUnit.DAYS.between(from, to))
+    }
     return when (new) {
         is Span.AllDay -> Span.AllDay(day, day.plusDays(ChronoUnit.DAYS.between(new.first, new.last)))
         is Span.Timed -> {

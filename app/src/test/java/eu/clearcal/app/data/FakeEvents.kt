@@ -29,6 +29,7 @@ class FakeEvents : EventStore {
     }
 
     override suspend fun update(original: EventDetails, changed: EventDraft, scope: SeriesScope): SaveResult {
+        if (stored == null) return SaveResult.GONE
         updated += Triple(original, changed, scope)
         return result
     }

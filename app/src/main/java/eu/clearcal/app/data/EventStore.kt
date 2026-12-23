@@ -43,7 +43,12 @@ import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
-enum class SaveResult { SAVED, CHANGED_ELSEWHERE, GONE, NOT_WRITABLE, FAILED }
+enum class SaveResult {
+    SAVED, CHANGED_ELSEWHERE, GONE,
+
+    /** The series is still there, but it has no unchanged occurrence at this time any more. */
+    OCCURRENCE_GONE, NOT_WRITABLE, FAILED,
+}
 
 interface EventStore {
     /** null: gone or no access. */
@@ -118,6 +123,8 @@ class PhoneEventStore(context: Context) : EventStore {
         return details(original.eventId, Instant.ofEpochMilli(event.start))
     }
 
+    private fun missing(original: EventDetails) = if (row(original.eventId) == null) SaveResult.GONE else SaveResult.OCCURRENCE_GONE
+
     override suspend fun create(draft: EventDraft): Long? = write(null) {
         if (!isWritable(draft.calendarId)) return@write null
         val batch = Batch()
@@ -126,13 +133,16 @@ class PhoneEventStore(context: Context) : EventStore {
     }
 
     override suspend fun update(original: EventDetails, changed: EventDraft, scope: SeriesScope): SaveResult = write(SaveResult.FAILED) {
-        val stored = again(original) ?: return@write SaveResult.GONE
+        val stored = again(original) ?: return@write missing(original)
         val event = row(stored.eventId) ?: return@write SaveResult.GONE
         if (!stored.writable) return@write SaveResult.NOT_WRITABLE
         if (clashingFields(original.draft, stored.draft, changed).isNotEmpty()) return@write SaveResult.CHANGED_ELSEWHERE
         val target = merge(original.draft, stored.draft, changed)
         val fields = changedFields(stored.draft, target)
         if (fields.isEmpty()) return@write SaveResult.SAVED
+        // Guests may have come while the form was open.
+        if (DraftField.CALENDAR in fields && !stored.canChangeCalendar) return@write SaveResult.NOT_WRITABLE
+        if (DraftField.RULE in fields && stored.seriesId != null) return@write SaveResult.NOT_WRITABLE
 
         val batch = Batch()
         when {
@@ -141,7 +151,7 @@ class PhoneEventStore(context: Context) : EventStore {
                 return@write moveToCalendar(stored, event, target, fields)
             }
             stored.seriesId != null -> batch.changeOne(stored.seriesId) {
-                batch.updateEvent(stored.eventId, target, fields, target.span, target.rule, repeats = target.rule != null)
+                batch.updateEvent(stored.eventId, target, fields, target.span, rule = null, repeats = false)
             }
             !event.repeats -> batch.updateEvent(stored.eventId, target, fields, target.span, target.rule, repeats = target.rule != null)
             scope == SeriesScope.THIS && event.awaitsSync -> batch.detachOccurrence(stored, event, target)
@@ -155,7 +165,7 @@ class PhoneEventStore(context: Context) : EventStore {
     }
 
     override suspend fun delete(original: EventDetails, scope: SeriesScope): SaveResult = write(SaveResult.FAILED) {
-        val stored = again(original) ?: return@write SaveResult.GONE
+        val stored = again(original) ?: return@write missing(original)
         if (!stored.writable) return@write SaveResult.NOT_WRITABLE
         if (changedFields(original.draft, stored.draft).isNotEmpty()) return@write SaveResult.CHANGED_ELSEWHERE
         val seriesId = stored.seriesId ?: stored.eventId
@@ -263,7 +273,7 @@ class PhoneEventStore(context: Context) : EventStore {
             is Span.Timed -> Duration.between(span.begin, span.end)
         }
         val first = spanOf(event.start, event.start + length.toMillis(), event.allDay)
-        return if (draft.span == target.span) first else moveSeries(first, draft.span, target.span, zoneFor(draft, target))
+        return if (draft.span == target.span) first else moveSeries(first, draft.span, target.span, zoneFor(draft, target), draft.rule)
     }
 
     /** The rule after the change; an untouched one follows the new time. */
