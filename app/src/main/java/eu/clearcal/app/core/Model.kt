@@ -1,5 +1,6 @@
 package eu.clearcal.app.core
 
+import java.io.Serializable
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -17,7 +18,7 @@ data class PhoneCalendar(
     val visibleInSystem: Boolean,
 )
 
-sealed interface Span {
+sealed interface Span : Serializable {
     /** [last] is inclusive. */
     data class AllDay(val first: LocalDate, val last: LocalDate) : Span
 
@@ -47,6 +48,13 @@ fun Span.days(zone: ZoneId): ClosedRange<LocalDate> = when (this) {
     is Span.AllDay -> first..last
     is Span.Timed -> daysBetween(begin, end, zone)
 }
+
+/** All-day: midnight UTC of the first day, as Android stores it. */
+val Span.beginInstant: Instant
+    get() = when (this) {
+        is Span.AllDay -> first.atStartOfDay(ZoneOffset.UTC).toInstant()
+        is Span.Timed -> begin
+    }
 
 /** An end at midnight does not touch the next day. */
 private fun daysBetween(begin: Instant, end: Instant, zone: ZoneId): ClosedRange<LocalDate> {
