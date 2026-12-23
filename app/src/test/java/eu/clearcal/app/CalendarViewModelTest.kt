@@ -11,22 +11,22 @@ import eu.clearcal.app.core.details
 import eu.clearcal.app.core.draft
 import eu.clearcal.app.core.ms
 import eu.clearcal.app.core.occ
+import eu.clearcal.app.core.SeriesScope
 import eu.clearcal.app.core.spanOf
-import eu.clearcal.app.data.CalendarSource
-import eu.clearcal.app.data.EventStore
-import eu.clearcal.app.data.Settings
-import eu.clearcal.app.data.SettingsStore
+import eu.clearcal.app.core.timed
+import eu.clearcal.app.data.FakeEvents
+import eu.clearcal.app.data.FakeSource
+import eu.clearcal.app.data.FakeStore
+import eu.clearcal.app.data.SaveResult
 import eu.clearcal.app.data.ViewKind
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -186,31 +186,121 @@ class CalendarViewModelTest {
         repeat(50) { viewModel.extendAgenda() }
         assertEquals(d("2031-12-22"), viewModel.agendaEnd.value)
     }
-}
 
-private class FakeSource : CalendarSource {
-    override val changes = MutableStateFlow(0).let { state -> Changes(state) }
-    var calendars = emptyList<PhoneCalendar>()
-    var occurrences = emptyList<Occurrence>()
-    override suspend fun calendars() = calendars
-    override suspend fun occurrences(from: LocalDate, to: LocalDate, zone: ZoneId) =
-        occurrences.filter { val days = it.span.days(zone); days.start <= to && days.endInclusive >= from }
+    // Deleting
 
-    class Changes(private val state: MutableStateFlow<Int>) : Flow<Unit> by state.map({ }) {
-        fun update(change: (Int) -> Int) = state.update(change)
+    private val dentist = occ(timed("2026-12-22T15:00", "2026-12-22T16:00"), "Dentist")
+    private fun titles(days: Map<LocalDate, List<Occurrence>>?) = days.orEmpty().values.flatten().map { it.title }
+
+    /** The occurrences and the details of the first one. */
+    private fun TestScope.shows(vararg occurrences: Occurrence): () -> Map<LocalDate, List<Occurrence>>? {
+        source.calendars = listOf(calendar(1))
+        source.occurrences = occurrences.toList()
+        return watch(to = d("2027-01-31"))
     }
-}
 
-private class FakeEvents : EventStore {
-    var stored: EventDetails? = null
-    override suspend fun read(eventId: Long, occurrenceBegin: Instant) = stored
-}
+    @Test fun `a deleted event disappears at once and is deleted after five seconds`() = deleting {
+        val days = shows(dentist)
+        val details = details(draft(dentist.span))
+        viewModel.delete(details, SeriesScope.ALL)
+        assertEquals(emptyList<String>(), titles(days()))
+        assertEquals(details, viewModel.undoable.value)
+        advanceTimeBy(4_900)
+        assertEquals(0, events.deleted.size)
+        advanceTimeBy(200)
+        assertEquals(listOf(details to SeriesScope.ALL), events.deleted)
+        assertEquals(null, viewModel.undoable.value)
+        assertEquals(false, viewModel.deleteFailed.value)
+    }
 
-private class FakeStore : SettingsStore {
-    override val settings = MutableStateFlow(Settings())
-    var failure: IOException? = null
-    override suspend fun update(change: (Settings) -> Settings) {
-        failure?.let { throw it }
-        settings.update(change)
+    @Test fun `a deleted event stays hidden until the phone has deleted it`() = deleting {
+        val days = shows(dentist)
+        val gate = CompletableDeferred<Unit>()
+        events.gate = gate
+        viewModel.delete(details(draft(dentist.span)), SeriesScope.ALL)
+        advanceTimeBy(6_000)
+        assertEquals(emptyList<String>(), titles(days()))
+        source.occurrences = emptyList()
+        gate.complete(Unit)
+        assertEquals(emptyList<String>(), titles(days()))
+        // Whatever the phone shows afterwards counts again.
+        source.occurrences = listOf(dentist)
+        source.changes.update { it + 1 }
+        assertEquals(listOf("Dentist"), titles(days()))
+    }
+
+    @Test fun `undo within five seconds writes nothing`() = deleting {
+        val days = shows(dentist)
+        viewModel.delete(details(draft(dentist.span)), SeriesScope.ALL)
+        advanceTimeBy(4_000)
+        viewModel.undoDelete()
+        assertEquals(listOf("Dentist"), titles(days()))
+        assertEquals(null, viewModel.undoable.value)
+        advanceTimeBy(10_000)
+        assertEquals(0, events.deleted.size)
+    }
+
+    @Test fun `a second delete does not cancel the first`() = deleting {
+        val other = occ(timed("2026-12-23T15:00", "2026-12-23T16:00"), "Other").copy(eventId = 2)
+        val days = shows(dentist, other)
+        val first = details(draft(dentist.span))
+        viewModel.delete(first, SeriesScope.ALL)
+        advanceTimeBy(1_000)
+        viewModel.delete(details(draft(other.span)).copy(eventId = 2), SeriesScope.ALL)
+        viewModel.undoDelete()
+        assertEquals(listOf("Other"), titles(days()))
+        advanceTimeBy(10_000)
+        assertEquals(listOf(first to SeriesScope.ALL), events.deleted)
+    }
+
+    @Test fun `this and following hides later occurrences only, also changed ones`() = deleting {
+        fun weekly(day: String, title: String) = occ(timed("${day}T15:00", "${day}T16:00"), title)
+        val days = shows(
+            weekly("2026-12-22", "1"), weekly("2026-12-29", "2"), weekly("2027-01-05", "3"),
+            weekly("2027-01-13", "changed").copy(eventId = 8, seriesId = 1), weekly("2026-12-23", "changed before").copy(eventId = 9, seriesId = 1),
+            weekly("2027-01-06", "other").copy(eventId = 2),
+        )
+        val details = details(draft(timed("2026-12-29T15:00", "2026-12-29T16:00"), rule = "FREQ=WEEKLY"))
+        viewModel.delete(details, SeriesScope.THIS_AND_FOLLOWING)
+        assertEquals(listOf("1", "changed before", "other"), titles(days()))
+        viewModel.undoDelete()
+        viewModel.delete(details, SeriesScope.THIS)
+        assertEquals(listOf("1", "changed before", "3", "other", "changed"), titles(days()))
+        viewModel.undoDelete()
+        viewModel.delete(details, SeriesScope.ALL)
+        assertEquals(listOf("other"), titles(days()))
+    }
+
+    @Test fun `a failed delete brings the event back and says so`() = deleting {
+        val days = shows(dentist)
+        events.result = SaveResult.FAILED
+        viewModel.delete(details(draft(dentist.span)), SeriesScope.ALL)
+        advanceTimeBy(5_100)
+        assertEquals(listOf("Dentist"), titles(days()))
+        assertEquals(true, viewModel.deleteFailed.value)
+        viewModel.deleteFailureSeen()
+        assertEquals(false, viewModel.deleteFailed.value)
+    }
+
+    @Test fun `an event changed within the five seconds is not deleted`() = deleting {
+        val days = shows(dentist)
+        events.result = SaveResult.CHANGED_ELSEWHERE
+        viewModel.delete(details(draft(dentist.span)), SeriesScope.ALL)
+        advanceTimeBy(5_100)
+        assertEquals(listOf("Dentist") to true, titles(days()) to viewModel.deleteFailed.value)
+    }
+
+    @Test fun `an event that is gone already counts as deleted`() = deleting {
+        shows(dentist)
+        events.result = SaveResult.GONE
+        viewModel.delete(details(draft(dentist.span)), SeriesScope.ALL)
+        advanceTimeBy(5_100)
+        assertEquals(false, viewModel.deleteFailed.value)
+    }
+
+    /** With the five seconds on the clock of the test. */
+    private fun deleting(test: suspend TestScope.() -> Unit) = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        test()
     }
 }

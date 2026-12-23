@@ -46,6 +46,8 @@ fun ClearCalTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composab
         primary = c.mark, onPrimary = c.onAction, background = c.page, onBackground = c.heading,
         surface = c.raised, onSurface = c.heading, surfaceVariant = c.soft, onSurfaceVariant = c.body,
         surfaceContainer = c.raised, surfaceContainerHigh = c.raised, surfaceContainerHighest = c.soft,
+        primaryContainer = c.tint, onPrimaryContainer = c.heading, secondaryContainer = c.soft, onSecondaryContainer = c.heading,
+        tertiaryContainer = c.tint, onTertiaryContainer = c.heading, secondary = c.mark, outlineVariant = c.tint,
         outline = c.mark, error = c.error,
     )
     CompositionLocalProvider(LocalClearColors provides c) {

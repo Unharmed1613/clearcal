@@ -36,13 +36,14 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /** Dates in the language of the app, times by the phone's 12/24-hour setting. */
-class Formats(val locale: Locale, is24Hour: Boolean, val region: Locale) {
+class Formats(val locale: Locale, val is24Hour: Boolean, val region: Locale) {
     private val time = formatter(if (is24Hour) "Hm" else "hm")
     private val hour = formatter(if (is24Hour) "Hm" else "h")
     private val month = formatter("yMMMM")
     private val date = formatter("yMMMMEEEEd")
     private val plainDate = formatter("yMMMMd")
     private val shortDate = formatter("MMMMEEEEd")
+    private val mediumDate = formatter("yMMMEd")
 
     fun time(time: LocalTime): String = this.time.format(time)
     fun hour(hour: Int): String = this.hour.format(LocalTime.of(hour, 0))
@@ -51,6 +52,9 @@ class Formats(val locale: Locale, is24Hour: Boolean, val region: Locale) {
 
     /** Without the weekday. */
     fun plainDate(day: LocalDate): String = plainDate.format(day)
+
+    /** "Tue, 22 Dec 2026" for places with little room. */
+    fun mediumDate(day: LocalDate): String = mediumDate.format(day)
 
     /** With the year only if it is another one than today's. */
     fun date(day: LocalDate, today: LocalDate): String = (if (day.year == today.year) shortDate else date).format(day)
@@ -71,10 +75,17 @@ fun ProvideFormats(viewModel: CalendarViewModel, content: @Composable () -> Unit
     // Android does not announce a change of the 12/24-hour setting reliably, so it is read again with the time.
     val now by viewModel.now.collectAsStateWithLifecycle()
     val is24Hour = remember(now) { DateFormat.is24HourFormat(context) }
-    val formats = remember(phone, language, is24Hour) {
-        Formats(if (phone.language == language) phone else Locale.forLanguageTag(language), is24Hour, regionOf(context, phone))
-    }
+    val formats = remember(context, phone, language, is24Hour) { formatsOf(context) }
     CompositionLocalProvider(LocalFormats provides formats, content = content)
+}
+
+fun formatsOf(context: Context): Formats {
+    val phone = context.resources.configuration.locales[0]
+    val language = context.getString(R.string.language)
+    return Formats(
+        if (phone.language == language) phone else Locale.forLanguageTag(language), DateFormat.is24HourFormat(context),
+        regionOf(context, phone),
+    )
 }
 
 /** The phone's own first language: one chosen for clearcal alone must not change the start of the week. */
@@ -163,6 +174,11 @@ fun reminderText(minutes: Int, allDay: Boolean): String {
     }
     return pluralStringResource(unit, minutes / size, minutes / size)
 }
+
+/** Minutes before the begin, or before midnight. Google knows no reminder after the begin, so none on the day itself. */
+fun reminderChoices(allDay: Boolean): List<Int> =
+    if (allDay) listOf(360, 900, 2340, 9540)
+    else listOf(0, 5, 10, 15, 30, 60, 120, MINUTES_PER_DAY, 2 * MINUTES_PER_DAY, 7 * MINUTES_PER_DAY)
 
 /** For short labels in narrow places: smaller rather than cut off when the font is large. */
 fun shrinkFrom(size: TextUnit): TextAutoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = size, stepSize = 0.5.sp)

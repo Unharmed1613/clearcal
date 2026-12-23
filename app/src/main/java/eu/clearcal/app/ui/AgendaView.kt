@@ -66,7 +66,16 @@ fun AgendaView(viewModel: CalendarViewModel, state: LazyListState, onOpen: (Occu
         }
         return
     }
-    LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = 16.dp)) {
+    val target by viewModel.target.collectAsStateWithLifecycle()
+    LaunchedEffect(loaded, target) {
+        val day = target ?: return@LaunchedEffect
+        if (day in loaded.days) state.scrollToItem(loaded.days.entries.takeWhile { it.key < day }.sumOf { 1 + it.value.size })
+        // Not loaded yet, or the change did not arrive yet.
+        else if (day > loaded.end && loaded.end < today.plusYears(AGENDA_YEARS)) return@LaunchedEffect viewModel.extendAgenda()
+        else if (day >= today && day <= loaded.end) return@LaunchedEffect
+        viewModel.targetReached()
+    }
+    LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = AddButtonSpace)) {
         for ((day, occurrences) in loaded.days) {
             stickyHeader(key = "$day") {
                 Text(

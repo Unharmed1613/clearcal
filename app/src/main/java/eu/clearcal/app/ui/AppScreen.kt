@@ -25,6 +25,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -44,8 +45,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,7 +69,9 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
-fun AppScreen(viewModel: CalendarViewModel, agenda: LazyListState, onOpenCalendars: () -> Unit, onOpen: (Occurrence) -> Unit) {
+fun AppScreen(
+    viewModel: CalendarViewModel, agenda: LazyListState, onOpenCalendars: () -> Unit, onOpen: (Occurrence) -> Unit, onAdd: (LocalDate) -> Unit,
+) {
     KeepCurrent(viewModel)
     val colors = LocalClearColors.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -94,6 +99,10 @@ fun AppScreen(viewModel: CalendarViewModel, agenda: LazyListState, onOpenCalenda
                 ViewKind.WEEK -> TimeGridView(viewModel, dayCount = 7, onOpen)
                 ViewKind.DAY -> TimeGridView(viewModel, dayCount = 1, onOpen)
                 ViewKind.AGENDA -> AgendaView(viewModel, agenda, onOpen)
+            }
+            Column(Modifier.align(Alignment.BottomEnd), horizontalAlignment = Alignment.End) {
+                UndoBar(viewModel)
+                AddButton { onAdd(if (view == ViewKind.AGENDA) now.today else selected) }
             }
         }
         BottomBar(view, onShow = viewModel::show)
@@ -147,6 +156,42 @@ private fun TopBar(title: String, onToday: () -> Unit, onOpenCalendars: () -> Un
                 )
             }
         }
+    }
+}
+
+/** For a few seconds after an event was deleted. */
+@Composable
+private fun UndoBar(viewModel: CalendarViewModel) {
+    val colors = LocalClearColors.current
+    val undoable by viewModel.undoable.collectAsStateWithLifecycle()
+    val failed by viewModel.deleteFailed.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LaunchedEffect(failed) {
+        if (!failed) return@LaunchedEffect
+        context.toast(R.string.delete_failed)
+        viewModel.deleteFailureSeen()
+    }
+    if (undoable == null) return
+    Row(
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().background(colors.action, RoundedCornerShape(12.dp)).heightIn(min = 48.dp)
+            .padding(start = 16.dp, end = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.event_deleted), Modifier.weight(1f), color = colors.onAction, fontSize = 16.sp, lineHeight = 21.sp)
+        TextButton(viewModel::undoDelete) {
+            Text(stringResource(R.string.undo), color = colors.onAction, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** What the lists leave free at the end, so that the button covers nothing. */
+val AddButtonSpace = 88.dp
+
+@Composable
+private fun AddButton(onClick: () -> Unit) {
+    val colors = LocalClearColors.current
+    FloatingActionButton(onClick, Modifier.padding(16.dp), RoundedCornerShape(16.dp), colors.action, colors.onAction) {
+        Icon(painterResource(R.drawable.ic_add), stringResource(R.string.new_event))
     }
 }
 

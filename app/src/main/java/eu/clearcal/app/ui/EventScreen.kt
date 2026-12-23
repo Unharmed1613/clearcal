@@ -16,15 +16,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -42,8 +48,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearcal.app.CalendarViewModel
 import eu.clearcal.app.R
 import eu.clearcal.app.core.EventDetails
+import eu.clearcal.app.core.SeriesScope
 import eu.clearcal.app.core.Span
 import eu.clearcal.app.core.days
+import eu.clearcal.app.core.deleteScopes
 import eu.clearcal.app.core.parseSimpleRule
 import eu.clearcal.app.ui.theme.LocalClearColors
 import kotlinx.coroutines.flow.map
@@ -52,12 +60,23 @@ private class LoadedEvent(val details: EventDetails?)
 
 /** Everything about one occurrence. Closes itself when the occurrence is gone. */
 @Composable
-fun EventScreen(viewModel: CalendarViewModel, page: Screen.Event, onBack: () -> Unit) {
+fun EventScreen(viewModel: CalendarViewModel, page: Screen.Event, onBack: () -> Unit, onEdit: (EventDetails) -> Unit) {
     val context = LocalContext.current
     val loaded by remember(page) { viewModel.event(page.eventId, page.occurrenceBegin).map(::LoadedEvent) }
         .collectAsStateWithLifecycle(null)
     Column(Modifier.fillMaxSize().background(LocalClearColors.current.page).safeDrawingPadding()) {
-        PageBar("", onBack)
+        PageBar("", onBack) {
+            val details = loaded?.details
+            if (details?.writable == true) {
+                IconButton(onClick = { onEdit(details) }) {
+                    Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.edit), tint = LocalClearColors.current.heading)
+                }
+                DeleteButton(details) {
+                    viewModel.delete(details, it)
+                    onBack()
+                }
+            }
+        }
         val event = loaded ?: return@Column
         if (event.details == null) {
             LaunchedEffect(Unit) {
@@ -66,6 +85,20 @@ fun EventScreen(viewModel: CalendarViewModel, page: Screen.Event, onBack: () -> 
             }
         } else {
             Details(viewModel, event.details)
+        }
+    }
+}
+
+@Composable
+private fun DeleteButton(details: EventDetails, onDelete: (SeriesScope) -> Unit) {
+    var asks by rememberSaveable { mutableStateOf(false) }
+    IconButton(onClick = { if (details.isSeries) asks = true else onDelete(SeriesScope.ALL) }) {
+        Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.delete), tint = LocalClearColors.current.heading)
+    }
+    if (asks) {
+        SeriesDialog(stringResource(R.string.delete), deleteScopes(details), emptyMap(), onDismiss = { asks = false }) {
+            asks = false
+            onDelete(it)
         }
     }
 }

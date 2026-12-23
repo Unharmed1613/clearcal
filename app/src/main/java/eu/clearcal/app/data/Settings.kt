@@ -1,12 +1,16 @@
 package eu.clearcal.app.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import eu.clearcal.app.core.PhoneCalendar
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -26,7 +30,24 @@ data class Settings(
     val showWeekNumbers: Boolean = true,
     /** null: never chosen, the calendar's own visibility counts. */
     val hiddenCalendars: Set<Long>? = null,
+    /** Where new events go. null: see [defaultCalendar]. */
+    val defaultCalendar: Long? = null,
+    /** Minutes before the begin that new events start with. */
+    val timedReminder: Int? = null,
+    /** Minutes before midnight. */
+    val allDayReminder: Int? = null,
+    /** The form says only once that Google Calendar may remind too. */
+    val googleHintSeen: Boolean = false,
 )
+
+/** Until the user chooses for the first time, the visibility stored on the phone counts. */
+fun Settings.shows(calendar: PhoneCalendar): Boolean = hiddenCalendars?.let { calendar.id !in it } ?: calendar.visibleInSystem
+
+/** The chosen calendar, else the first shown one, else any. null: none can be written. */
+fun Settings.defaultCalendar(calendars: List<PhoneCalendar>): PhoneCalendar? {
+    val writable = calendars.filter { it.writable }
+    return writable.find { it.id == defaultCalendar } ?: writable.firstOrNull(::shows) ?: writable.firstOrNull()
+}
 
 interface SettingsStore {
     val settings: Flow<Settings>
@@ -37,6 +58,10 @@ private val LAST_VIEW = stringPreferencesKey("last_view")
 private val WEEK_START = stringPreferencesKey("week_start")
 private val WEEK_NUMBERS = booleanPreferencesKey("week_numbers")
 private val HIDDEN_CALENDARS = stringSetPreferencesKey("hidden_calendars")
+private val DEFAULT_CALENDAR = longPreferencesKey("default_calendar")
+private val GOOGLE_HINT = booleanPreferencesKey("google_hint")
+private val TIMED_REMINDER = intPreferencesKey("timed_reminder")
+private val ALL_DAY_REMINDER = intPreferencesKey("all_day_reminder")
 
 /** Calendar ids go to [device], which is kept out of the Android backup: they mean other calendars on another phone. */
 class DataStoreSettings(
@@ -51,26 +76,40 @@ class DataStoreSettings(
             weekStart = DayOfWeek.entries.find { it.name == s[WEEK_START] },
             showWeekNumbers = s[WEEK_NUMBERS] ?: true,
             hiddenCalendars = d[HIDDEN_CALENDARS]?.mapNotNull { it.toLongOrNull() }?.toSet(),
+            defaultCalendar = d[DEFAULT_CALENDAR],
+            googleHintSeen = d[GOOGLE_HINT] ?: false,
+            timedReminder = s[TIMED_REMINDER],
+            allDayReminder = s[ALL_DAY_REMINDER],
         )
     }.distinctUntilChanged()
 
     override suspend fun update(change: (Settings) -> Settings) = updating.withLock {
         val old = settings.first()
         val new = change(old)
-        if (new.copy(hiddenCalendars = old.hiddenCalendars) != old) {
+        // Everything that means only this phone.
+        fun Settings.onDevice() = listOf(hiddenCalendars, defaultCalendar, googleHintSeen)
+        val movable = old.copy(hiddenCalendars = new.hiddenCalendars, defaultCalendar = new.defaultCalendar, googleHintSeen = new.googleHintSeen)
+        if (new != movable) {
             store.edit {
                 it[LAST_VIEW] = new.lastView.name
-                if (new.weekStart == null) it.remove(WEEK_START) else it[WEEK_START] = new.weekStart.name
+                it.put(WEEK_START, new.weekStart?.name)
                 it[WEEK_NUMBERS] = new.showWeekNumbers
+                it.put(TIMED_REMINDER, new.timedReminder)
+                it.put(ALL_DAY_REMINDER, new.allDayReminder)
             }
         }
-        if (new.hiddenCalendars != old.hiddenCalendars) {
+        if (new.onDevice() != old.onDevice()) {
             device.edit {
-                if (new.hiddenCalendars == null) it.remove(HIDDEN_CALENDARS)
-                else it[HIDDEN_CALENDARS] = new.hiddenCalendars.map(Long::toString).toSet()
+                it.put(HIDDEN_CALENDARS, new.hiddenCalendars?.map(Long::toString)?.toSet())
+                it.put(DEFAULT_CALENDAR, new.defaultCalendar)
+                it.put(GOOGLE_HINT, new.googleHintSeen.takeIf { seen -> seen })
             }
         }
     }
+}
+
+private fun <T> MutablePreferences.put(key: Preferences.Key<T>, value: T?) {
+    if (value == null) remove(key) else this[key] = value
 }
 
 /** An unreadable file counts as empty, so the app still starts. */

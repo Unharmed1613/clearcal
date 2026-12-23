@@ -2,6 +2,7 @@ package eu.clearcal.app.ui
 
 import java.io.Serializable
 import java.time.Instant
+import java.util.UUID
 
 /** The pages of the app. The open ones are a stack that survives the end of the process. */
 sealed interface Screen : Serializable {
@@ -12,6 +13,9 @@ sealed interface Screen : Serializable {
     data object Calendars : Screen {
         private fun readResolve(): Any = Calendars
     }
+
+    /** [id] keeps the forms apart, each has a state of its own. */
+    data class Form(val start: FormStart, val id: String = UUID.randomUUID().toString()) : Screen
 
     data class Event(val eventId: Long, val occurrenceBegin: Instant) : Screen
 }

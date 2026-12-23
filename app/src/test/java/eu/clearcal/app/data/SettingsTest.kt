@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import eu.clearcal.app.core.PhoneCalendar
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -28,7 +29,7 @@ class SettingsTest {
     @Test fun `settings survive a round trip`() = runTest {
         val store = DataStoreSettings(store("settings"), store("device"))
         assertEquals(Settings(), store.settings.first())
-        val all = Settings(ViewKind.AGENDA, DayOfWeek.SATURDAY, showWeekNumbers = false, hiddenCalendars = setOf(3, 7))
+        val all = Settings(ViewKind.AGENDA, DayOfWeek.SATURDAY, showWeekNumbers = false, hiddenCalendars = setOf(3, 7), 3, 10, 900, true)
         store.update { all }
         assertEquals(all, store.settings.first())
     }
@@ -52,6 +53,33 @@ class SettingsTest {
         DataStoreSettings(settings, device).update { it.copy(hiddenCalendars = setOf(3)) }
         assertTrue(settings.data.first().asMap().isEmpty())
         assertEquals(1, device.data.first().asMap().size)
+    }
+
+    @Test fun `the default calendar is kept in the device store`() = runTest {
+        val settings = store("settings")
+        val device = store("device")
+        DataStoreSettings(settings, device).update { it.copy(defaultCalendar = 7) }
+        assertTrue(settings.data.first().asMap().isEmpty())
+        assertEquals(7L, DataStoreSettings(settings, device).settings.first().defaultCalendar)
+    }
+
+    @Test fun `new events go to the chosen calendar, else to the first shown one that can be written`() {
+        fun calendar(id: Long, writable: Boolean = true, visible: Boolean = true) = PhoneCalendar(id, "", "", "", 0, visible, writable)
+        val all = listOf(calendar(1, writable = false), calendar(2, visible = false), calendar(3), calendar(4))
+        assertEquals(4L, Settings(defaultCalendar = 4).defaultCalendar(all)?.id)
+        assertEquals(3L, Settings(defaultCalendar = 1).defaultCalendar(all)?.id)
+        assertEquals(3L, Settings(defaultCalendar = 99).defaultCalendar(all)?.id)
+        assertEquals(4L, Settings(hiddenCalendars = setOf(3, 2)).defaultCalendar(all)?.id)
+        assertEquals(2L, Settings(hiddenCalendars = setOf(2, 3, 4)).defaultCalendar(all)?.id)
+        assertEquals(null, Settings().defaultCalendar(all.take(1)))
+    }
+
+    @Test fun `a default reminder can be taken back`() = runTest {
+        val store = DataStoreSettings(MemoryStore(), MemoryStore())
+        store.update { it.copy(timedReminder = 0, allDayReminder = 360, defaultCalendar = 2) }
+        assertEquals(Settings(timedReminder = 0, allDayReminder = 360, defaultCalendar = 2), store.settings.first())
+        store.update { it.copy(timedReminder = null, allDayReminder = null, defaultCalendar = null) }
+        assertEquals(Settings(), store.settings.first())
     }
 }
 

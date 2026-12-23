@@ -245,7 +245,7 @@ private fun Hours(
             }
         }
     }
-    Row(Modifier.fillMaxSize().verticalScroll(scroll).height(HourHeight * 24)) {
+    Row(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = AddButtonSpace).height(HourHeight * 24)) {
         Box(Modifier.width(gutter).fillMaxHeight().clearAndSetSemantics {}) {
             val lineHeight = 14.sp
             val half = with(LocalDensity.current) { lineHeight.toDp() } / 2

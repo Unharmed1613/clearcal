@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -200,7 +201,7 @@ private fun DayList(viewModel: CalendarViewModel, day: LocalDate, now: Now, onOp
     val colors = LocalClearColors.current
     val loaded by remember(day) { viewModel.days(day, day).map { day to it[day].orEmpty() } }
         .collectAsStateWithLifecycle(null)
-    LazyColumn(modifier.fillMaxSize()) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = AddButtonSpace)) {
         item {
             Text(
                 LocalFormats.current.date(day, now.today),
