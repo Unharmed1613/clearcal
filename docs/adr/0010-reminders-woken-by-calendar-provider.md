@@ -16,6 +16,6 @@ Which **Reminders** are due clearcal computes itself from events and reminders (
 ## Consequences
 
 - A calendar hidden on the phone but shown in clearcal gets no reminders. The form says so.
-- clearcal also looks for due reminders after a restart and when it is opened, so nothing that was missed gets lost.
+- clearcal also looks for due reminders after a restart, when the clock is set and when it is opened, so nothing that was missed gets lost.
 - Birthdays keep their own alarm (ADR 0008), because their events carry no reminder.
 - Real devices with aggressive battery savers were not measured.

@@ -19,7 +19,8 @@
 ## Global Constraints
 
 - Alle Vorgaben aus `2026-12-22-abschnitt-1-ansichten.md` zu Paket, Sprachen, Farben, Begriffen und Emulator gelten weiter.
-- Neue Berechtigungen: `READ_CONTACTS`, `RECEIVE_BOOT_COMPLETED`. `WRITE_CALENDAR` und `POST_NOTIFICATIONS` kommen aus Abschnitt 2. Nie `WRITE_CONTACTS`, `SCHEDULE_EXACT_ALARM` oder `USE_EXACT_ALARM`.
+- Neue Berechtigung: `READ_CONTACTS`. `WRITE_CALENDAR`, `POST_NOTIFICATIONS` und `RECEIVE_BOOT_COMPLETED` gibt es seit Abschnitt 2.
+- Schon da aus Abschnitt 2: `data/Stores.kt` mit den beiden DataStores (je Datei nur eine Instanz, auch Empfänger nehmen sie von dort), der Mitteilungskanal `event_reminders` in `reminders/EventNotifier.kt` (die Geburtstage bekommen einen eigenen) und `reminders/EventReminderReceiver.kt` für `EVENT_REMINDER`, `BOOT_COMPLETED` und `TIME_SET`. Nie `WRITE_CONTACTS`, `SCHEDULE_EXACT_ALARM` oder `USE_EXACT_ALARM`.
 - Ab Werk: Emoji an, ganzer Name, Alter an, Geburtsjahr aus, eine Erinnerung am selben Tag um 10:00.
 - Vorlauf 0 bis 28 Tage. Einträge vom Vorjahr bis fünf Jahre voraus.
 - Kein Eintrag bekommt eine Zeile in `CalendarContract.Reminders`.
