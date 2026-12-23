@@ -14,8 +14,12 @@ import eu.clearcal.app.data.SaveResult
 import eu.clearcal.app.data.Settings
 import eu.clearcal.app.data.SettingsStore
 import eu.clearcal.app.data.ViewKind
+import eu.clearcal.app.data.colored
 import eu.clearcal.app.data.shows
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,6 +57,8 @@ class CalendarViewModel(
     private val source: CalendarSource,
     private val store: SettingsStore,
     private val events: EventStore,
+    /** Outlives the view model, for what must not get lost with it. */
+    private val lasting: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val clock: () -> Now,
 ) : ViewModel() {
     /** null until loaded, so the start view does not flicker. */
@@ -83,7 +89,8 @@ class CalendarViewModel(
     private val loadedCalendars: StateFlow<List<PhoneCalendar>?> =
         reads.mapLatest { source.calendars() }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val calendars: StateFlow<List<PhoneCalendar>> =
-        loadedCalendars.map { it.orEmpty() }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        combine(loadedCalendars, settings) { all, settings -> all.orEmpty().map { settings?.colored(it) ?: it } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val agendaDays = MutableStateFlow(AGENDA_STEP)
     val agendaEnd: StateFlow<LocalDate> = combine(_now, agendaDays) { now, days -> agendaEnd(now.today, days) }
@@ -94,6 +101,9 @@ class CalendarViewModel(
 
     private val deletions = MutableStateFlow(emptyMap<Long, Deletion>())
     private var lastDeletion = 0L
+
+    /** Those whose time for undo is not over yet. */
+    private val waiting = mutableMapOf<Long, Deletion>()
 
     /** The event whose deletion can still be taken back. */
     private val _undoable = MutableStateFlow<EventDetails?>(null)
@@ -117,7 +127,8 @@ class CalendarViewModel(
         ) { (read, zone, all), calendars, settings, deletions ->
             val hidden = calendars.filterNot(settings::shows).map { it.id }.toSet()
             val deleted = deletions.values.filter { it.doneAt == null || read < it.doneAt }
-            groupByDay(all.filter { it.calendarId !in hidden && deleted.none { (details, scope) -> it.isIn(details, scope) } }, from, to, zone)
+            val shown = all.filter { it.calendarId !in hidden && deleted.none { (details, scope) -> it.isIn(details, scope) } }
+            groupByDay(shown.map(settings::colored), from, to, zone)
         }.distinctUntilChanged()
     }
 
@@ -125,14 +136,18 @@ class CalendarViewModel(
     fun event(eventId: Long, occurrenceBegin: Instant): Flow<EventDetails?> =
         reads.mapLatest { events.read(eventId, occurrenceBegin) }.distinctUntilChanged()
 
-    /** Hidden at once, deleted when the time for undo is over. Until then nothing is written, so an ended app deletes nothing. */
+    /** For a call from outside, which may not name the occurrence. */
+    suspend fun find(eventId: Long, begin: Instant?): EventDetails? = events.find(eventId, begin, clock().time)
+
+    /** Hidden at once, deleted when the time for undo is over. Until then nothing is written, so nothing is deleted if Android ends the app. */
     fun delete(details: EventDetails, scope: SeriesScope) {
         val id = ++lastDeletion
+        waiting[id] = Deletion(details, scope)
         deletions.update { it + (id to Deletion(details, scope)) }
         _undoable.value = details
         viewModelScope.launch {
             delay(UNDO_MILLIS)
-            if (id !in deletions.value) return@launch
+            if (waiting.remove(id) == null) return@launch
             if (id == lastDeletion) _undoable.value = null
             when (events.delete(details, scope)) {
                 SaveResult.SAVED, SaveResult.GONE -> {
@@ -152,7 +167,14 @@ class CalendarViewModel(
     fun undoDelete() {
         if (_undoable.value == null) return
         _undoable.value = null
+        waiting -= lastDeletion
         deletions.update { it - lastDeletion }
+    }
+
+    /** Going back out of the app is no undo. */
+    override fun onCleared() {
+        val left = waiting.values.toList()
+        lasting.launch { left.forEach { (details, scope) -> events.delete(details, scope) } }
     }
 
     fun deleteFailureSeen() {
@@ -200,6 +222,11 @@ class CalendarViewModel(
     fun setTimedReminder(minutes: Int?) = change { it.copy(timedReminder = minutes) }
 
     fun setAllDayReminder(minutes: Int?) = change { it.copy(allDayReminder = minutes) }
+
+    /** Kept in clearcal only, like the visibility. null: the color of the phone. */
+    fun setCalendarColor(id: Long, color: Int?) = change {
+        it.copy(calendarColors = if (color == null) it.calendarColors - id else it.calendarColors + (id to color))
+    }
 
     fun setGoogleHintSeen() = change { it.copy(googleHintSeen = true) }
 

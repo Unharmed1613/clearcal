@@ -19,6 +19,7 @@ class FakeEvents : EventStore {
     val deleted = mutableListOf<Pair<EventDetails, SeriesScope>>()
 
     override suspend fun read(eventId: Long, occurrenceBegin: Instant) = stored
+    override suspend fun find(eventId: Long, begin: Instant?, now: Instant) = stored
     override suspend fun current(original: EventDetails) = stored
     override suspend fun create(draft: EventDraft): Long? {
         gate?.await()
@@ -37,6 +38,9 @@ class FakeEvents : EventStore {
         deleted += original to scope
         return result
     }
+
+    var colors = mapOf<Long, List<Int>>()
+    override suspend fun eventColors(calendarId: Long) = colors[calendarId].orEmpty()
 
     override suspend fun resetCount(original: EventDetails, changed: EventDraft?, scope: SeriesScope) =
         if (scope == SeriesScope.THIS) 0 else resets

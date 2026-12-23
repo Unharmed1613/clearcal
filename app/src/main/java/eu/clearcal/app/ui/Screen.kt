@@ -17,5 +17,8 @@ sealed interface Screen : Serializable {
     /** [id] keeps the forms apart, each has a state of its own. */
     data class Form(val start: FormStart, val id: String = UUID.randomUUID().toString()) : Screen
 
+    /** Looks for the occurrence another app means and is then replaced. */
+    data class Find(val eventId: Long, val begin: Instant?, val edit: Boolean) : Screen
+
     data class Event(val eventId: Long, val occurrenceBegin: Instant) : Screen
 }

@@ -29,7 +29,7 @@ class SettingsTest {
     @Test fun `settings survive a round trip`() = runTest {
         val store = DataStoreSettings(store("settings"), store("device"))
         assertEquals(Settings(), store.settings.first())
-        val all = Settings(ViewKind.AGENDA, DayOfWeek.SATURDAY, showWeekNumbers = false, hiddenCalendars = setOf(3, 7), 3, 10, 900, true)
+        val all = Settings(ViewKind.AGENDA, DayOfWeek.SATURDAY, showWeekNumbers = false, hiddenCalendars = setOf(3, 7), 3, 10, 900, true, mapOf(3L to -7, 7L to 9))
         store.update { all }
         assertEquals(all, store.settings.first())
     }
@@ -61,6 +61,14 @@ class SettingsTest {
         DataStoreSettings(settings, device).update { it.copy(defaultCalendar = 7) }
         assertTrue(settings.data.first().asMap().isEmpty())
         assertEquals(7L, DataStoreSettings(settings, device).settings.first().defaultCalendar)
+    }
+
+    @Test fun `calendar colors are kept in the device store`() = runTest {
+        val settings = store("settings")
+        val device = store("device")
+        DataStoreSettings(settings, device).update { it.copy(calendarColors = mapOf(7L to 0xFF2E7D32.toInt())) }
+        assertTrue(settings.data.first().asMap().isEmpty())
+        assertEquals(mapOf(7L to 0xFF2E7D32.toInt()), DataStoreSettings(settings, device).settings.first().calendarColors)
     }
 
     @Test fun `new events go to the chosen calendar, else to the first shown one that can be written`() {

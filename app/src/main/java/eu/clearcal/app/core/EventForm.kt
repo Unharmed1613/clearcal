@@ -163,6 +163,9 @@ fun FormState.withLocation(location: String): FormState = copy(location = locati
 
 fun FormState.withDescription(description: String): FormState = copy(description = description, touched = touched + FormField.DESCRIPTION)
 
+/** null: the color of the calendar. */
+fun FormState.withColor(color: Int?): FormState = copy(color = color, touched = touched + FormField.COLOR)
+
 fun FormState.withRepeat(rule: SimpleRule?): FormState = copy(repeat = rule, specialRule = null, touched = touched + FormField.REPEAT)
 
 fun FormState.withReminders(minutes: List<Int>): FormState =

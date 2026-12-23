@@ -1,5 +1,6 @@
 package eu.clearcal.app
 
+import androidx.lifecycle.ViewModelStore
 import eu.clearcal.app.core.BERLIN
 import eu.clearcal.app.core.EventDetails
 import eu.clearcal.app.core.Occurrence
@@ -20,6 +21,7 @@ import eu.clearcal.app.data.FakeStore
 import eu.clearcal.app.data.SaveResult
 import eu.clearcal.app.data.ViewKind
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -46,7 +48,7 @@ class CalendarViewModelTest {
     private val store = FakeStore()
     private val events = FakeEvents()
     private var now = Now(Instant.parse("2026-12-22T11:00:00Z"), BERLIN)
-    private val viewModel by lazy { CalendarViewModel(source, store, events) { now } }
+    private val viewModel by lazy { CalendarViewModel(source, store, events, CoroutineScope(Dispatchers.Main)) { now } }
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
@@ -187,6 +189,29 @@ class CalendarViewModelTest {
         assertEquals(d("2031-12-22"), viewModel.agendaEnd.value)
     }
 
+    // Colors
+
+    @Test fun `an own calendar color replaces the one of the phone`() = runTest {
+        source.calendars = listOf(calendar(1), calendar(2))
+        // Without a color of its own an event has the one of its calendar.
+        source.occurrences = listOf(occ(allDay("2026-12-22"), "One", 1).copy(color = 10), occ(allDay("2026-12-22"), "Two", 2).copy(color = 20))
+        val days = watch()
+        viewModel.setCalendarColor(1, 77)
+        assertEquals(listOf(77 to 77, 20 to 20), days()!!.getValue(day).map { it.color to it.calendarColor })
+        assertEquals(listOf(77, 0), viewModel.calendars.value.map { it.color })
+        viewModel.setCalendarColor(1, null)
+        assertEquals(listOf(10 to 10, 20 to 20), days()!!.getValue(day).map { it.color to it.calendarColor })
+        assertEquals(emptyMap<Long, Int>(), store.settings.value.calendarColors)
+    }
+
+    @Test fun `an event with its own color keeps it`() = runTest {
+        source.calendars = listOf(calendar(1))
+        source.occurrences = listOf(occ(allDay("2026-12-22"), "One", 1).copy(color = 5))
+        val days = watch()
+        viewModel.setCalendarColor(1, 77)
+        assertEquals(listOf(5 to 77), days()!!.getValue(day).map { it.color to it.calendarColor })
+    }
+
     // Deleting
 
     private val dentist = occ(timed("2026-12-22T15:00", "2026-12-22T16:00"), "Dentist")
@@ -302,5 +327,29 @@ class CalendarViewModelTest {
     private fun deleting(test: suspend TestScope.() -> Unit) = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         test()
+    }
+
+    /** What Android does when the user goes back out of the app. */
+    private fun leave() = ViewModelStore().run {
+        put("calendar", viewModel)
+        clear()
+    }
+
+    @Test fun `leaving the app deletes without waiting for the undo time`() = deleting {
+        shows(dentist)
+        viewModel.delete(details(draft(dentist.span)), SeriesScope.ALL)
+        assertEquals(0, events.deleted.size)
+        leave()
+        assertEquals(listOf(details(draft(dentist.span)) to SeriesScope.ALL), events.deleted)
+    }
+
+    @Test fun `leaving the app deletes nothing twice and nothing taken back`() = deleting {
+        shows(dentist)
+        viewModel.delete(details(draft(dentist.span)), SeriesScope.ALL)
+        advanceTimeBy(5_100)
+        viewModel.delete(details(draft(dentist.span)), SeriesScope.THIS)
+        viewModel.undoDelete()
+        leave()
+        assertEquals(1, events.deleted.size)
     }
 }

@@ -9,6 +9,7 @@ import android.net.Uri
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Attendees
 import android.provider.CalendarContract.Calendars
+import android.provider.CalendarContract.Colors
 import android.provider.CalendarContract.Events
 import android.provider.CalendarContract.Instances
 import android.provider.CalendarContract.Reminders
@@ -42,6 +43,8 @@ class TestCalendar(
     )
 
     fun remove() {
+        // Only those of the account of this calendar.
+        resolver.delete(Colors.CONTENT_URI.asSyncAdapter(), "${Colors.ACCOUNT_NAME} = ?", arrayOf(account))
         resolver.delete(ContentUris.withAppendedId(Calendars.CONTENT_URI, id).asSyncAdapter(), null, null)
     }
 
@@ -73,6 +76,14 @@ class TestCalendar(
                 Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED, Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE,
                 Attendees.ATTENDEE_STATUS to Attendees.ATTENDEE_STATUS_INVITED,
             ),
+        )
+    }
+
+    /** A color that the server of the account offers for events. */
+    fun color(key: String, color: Int) {
+        resolver.insert(
+            Colors.CONTENT_URI.asSyncAdapter(),
+            valuesOf(Colors.COLOR_TYPE to Colors.TYPE_EVENT, Colors.COLOR_KEY to key, Colors.COLOR to color),
         )
     }
 

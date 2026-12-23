@@ -7,6 +7,7 @@ import android.provider.CalendarContract.Reminders
 import androidx.test.platform.app.InstrumentationRegistry
 import eu.clearcal.app.core.EventDetails
 import eu.clearcal.app.core.EventDraft
+import eu.clearcal.app.core.PALETTE
 import eu.clearcal.app.core.SeriesScope
 import eu.clearcal.app.core.SeriesScope.ALL
 import eu.clearcal.app.core.SeriesScope.THIS
@@ -69,6 +70,25 @@ class EventStoreTest {
         assertTrue(details.writable)
         assertFalse(details.isSeries || details.hasGuests || details.hasExtraDates)
         assertNull(details.seriesId)
+    }
+
+    private fun nearest(event: Long, now: String, begin: Instant? = null) =
+        runBlocking { store.find(event, begin, Instant.ofEpochMilli(at(now))) }?.occurrenceBegin?.toEpochMilli()
+
+    @Test fun findsTheOccurrenceFromNowOnOrTheLastOne() {
+        val single = calendar.event()
+        assertEquals(at("2026-12-01T15:00"), nearest(single, "2026-11-01T00:00"))
+        assertEquals(at("2026-12-01T15:00"), nearest(single, "2027-11-01T00:00"))
+        val series = calendar.event(Events.RRULE to "FREQ=WEEKLY;COUNT=3")
+        assertEquals(at("2026-12-01T15:00"), nearest(series, "2026-11-20T00:00"))
+        // Still running.
+        assertEquals(at("2026-12-08T15:00"), nearest(series, "2026-12-08T15:30"))
+        assertEquals(at("2026-12-15T15:00"), nearest(series, "2026-12-08T17:00"))
+        assertEquals(at("2026-12-15T15:00"), nearest(series, "2027-03-01T00:00"))
+        assertNull(nearest(Long.MAX_VALUE, "2026-12-01T00:00"))
+        // Another app may name an occurrence, or a time that is none.
+        assertEquals(at("2026-12-15T15:00"), nearest(series, "2026-11-20T00:00", Instant.ofEpochMilli(at("2026-12-15T15:00"))))
+        assertEquals(at("2026-12-08T15:00"), nearest(series, "2026-11-20T00:00", Instant.ofEpochMilli(at("2026-12-08T00:00"))))
     }
 
     @Test fun readsTheOccurrenceOfASeries() {
@@ -451,5 +471,34 @@ class EventStoreTest {
         assertEquals(row, calendar.rowOf(event))
         assertEquals(before, calendar.instances())
         assertEquals(listOf(event), calendar.eventIds())
+    }
+
+    // Colors
+
+    private fun colors(calendar: TestCalendar) = runBlocking { store.eventColors(calendar.id) }
+
+    @Test fun eventColorIsStoredAndRemoved() {
+        assertEquals(PALETTE, colors(calendar))
+        val event = calendar.event()
+        val row = calendar.rowOf(event)
+        assertEquals(SAVED, update(read(event, "2026-12-01T15:00")!!) { copy(color = PALETTE[3]) })
+        assertEquals(PALETTE[3], read(event, "2026-12-01T15:00")!!.draft.color)
+        assertEquals(SAVED, update(read(event, "2026-12-01T15:00")!!) { copy(color = null) })
+        assertEquals(row, calendar.rowOf(event))
+    }
+
+    @Test fun accountColorsAreWrittenByKey() {
+        val account = newCalendar(type = "eu.clearcal.test")
+        assertEquals(emptyList<Int>(), colors(account))
+        val red = 0xFFD50000.toInt()
+        account.color("2", 0xFF33B679.toInt())
+        account.color("11", red)
+        assertEquals(listOf(0xFF33B679.toInt(), red), colors(account))
+        val event = account.event()
+        assertEquals(SAVED, update(read(event, "2026-12-01T15:00")!!) { copy(color = red) })
+        assertEquals("11" to "$red", account.rowOf(event).let { it[Events.EVENT_COLOR_KEY] to it[Events.EVENT_COLOR] })
+        assertEquals(red, read(event, "2026-12-01T15:00")!!.draft.color)
+        assertEquals(SAVED, update(read(event, "2026-12-01T15:00")!!) { copy(color = null) })
+        assertEquals(null to null, account.rowOf(event).let { it[Events.EVENT_COLOR_KEY] to it[Events.EVENT_COLOR] })
     }
 }

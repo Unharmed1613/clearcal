@@ -21,12 +21,16 @@ import eu.clearcal.app.core.merge
 import eu.clearcal.app.core.newForm
 import eu.clearcal.app.core.repeatEndsBeforeBegin
 import eu.clearcal.app.core.toDraft
+import eu.clearcal.app.core.withCalendar
+import eu.clearcal.app.core.withColor
 import eu.clearcal.app.core.withText
 import eu.clearcal.app.core.withoutMark
 import eu.clearcal.app.data.CalendarSource
 import eu.clearcal.app.data.EventStore
 import eu.clearcal.app.data.SaveResult
+import eu.clearcal.app.data.Settings
 import eu.clearcal.app.data.SettingsStore
+import eu.clearcal.app.data.colored
 import eu.clearcal.app.data.defaultCalendar
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -82,36 +86,56 @@ class EventFormViewModel(
     /** Only those that can be written. */
     val calendars: StateFlow<List<PhoneCalendar>> = _calendars.asStateFlow()
 
+    private val _colors = MutableStateFlow(emptyList<Int>())
+
+    /** Those an event of the chosen calendar can have. */
+    val colors: StateFlow<List<Int>> = _colors.asStateFlow()
+
     private var isSaving = false
     private var scope: SeriesScope? = null
 
     init {
         viewModelScope.launch {
             val all = source.calendars()
-            _calendars.value = all.filter { it.writable }
-            if (_state.value != null) return@launch
-            val now = clock()
-            when (start) {
-                is FormStart.Edit -> keep(editForm(start.details, now.zone, localNow()))
-                is FormStart.New -> {
-                    val chosen = settings.settings.first()
-                    val calendar = chosen.defaultCalendar(all)
-                    if (calendar == null) {
-                        _step.value = FormStep.NoCalendar
-                        return@launch
-                    }
-                    val prefilled = start.prefilled?.let {
-                        val reminder = if (it.span is Span.AllDay) chosen.allDayReminder else chosen.timedReminder
-                        it.copy(calendarId = calendar.id, reminders = listOfNotNull(reminder))
-                    }
-                    keep(newForm(start.day, localNow(), now.zone, calendar.id, chosen.timedReminder, chosen.allDayReminder, prefilled))
+            val chosen = settings.settings.first()
+            _calendars.value = all.filter { it.writable }.map(chosen::colored)
+            if (_state.value == null) start(all, chosen)
+            _state.value?.let { _colors.value = events.eventColors(it.calendarId) }
+        }
+    }
+
+    private fun start(all: List<PhoneCalendar>, chosen: Settings) {
+        val now = clock()
+        when (start) {
+            is FormStart.Edit -> keep(editForm(start.details, now.zone, localNow()))
+            is FormStart.New -> {
+                val calendar = chosen.defaultCalendar(all)
+                if (calendar == null) {
+                    _step.value = FormStep.NoCalendar
+                    return
                 }
+                val prefilled = start.prefilled?.let {
+                    val reminder = if (it.span is Span.AllDay) chosen.allDayReminder else chosen.timedReminder
+                    it.copy(calendarId = calendar.id, reminders = listOfNotNull(reminder))
+                }
+                keep(newForm(start.day, localNow(), now.zone, calendar.id, chosen.timedReminder, chosen.allDayReminder, prefilled))
             }
         }
     }
 
     fun change(change: (FormState) -> FormState) {
         _state.value?.let { keep(change(it)) }
+    }
+
+    /** An event color the other calendar does not know goes. */
+    fun choose(calendar: PhoneCalendar) {
+        change { it.withCalendar(calendar) }
+        viewModelScope.launch {
+            val colors = events.eventColors(calendar.id)
+            if (_state.value?.calendarId != calendar.id) return@launch
+            _colors.value = colors
+            change { if (it.color == null || it.color in colors) it else it.withColor(null) }
+        }
     }
 
     fun type(text: String, reading: TitleReading) = change { it.withText(text, localNow(), reading) }

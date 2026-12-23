@@ -13,12 +13,14 @@ import android.os.RemoteException
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Attendees
 import android.provider.CalendarContract.Calendars
+import android.provider.CalendarContract.Colors
 import android.provider.CalendarContract.Events
 import android.provider.CalendarContract.Instances
 import android.provider.CalendarContract.Reminders
 import eu.clearcal.app.core.DraftField
 import eu.clearcal.app.core.EventDetails
 import eu.clearcal.app.core.EventDraft
+import eu.clearcal.app.core.PALETTE
 import eu.clearcal.app.core.SeriesScope
 import eu.clearcal.app.core.Span
 import eu.clearcal.app.core.asDates
@@ -47,6 +49,9 @@ interface EventStore {
     /** null: gone or no access. */
     suspend fun read(eventId: Long, occurrenceBegin: Instant): EventDetails?
 
+    /** The occurrence that begins at [begin], else the first from [begin] or [now] on, else the last one. */
+    suspend fun find(eventId: Long, begin: Instant?, now: Instant): EventDetails?
+
     /** Reads the same event again, also when it was moved elsewhere in the meantime. */
     suspend fun current(original: EventDetails): EventDetails?
 
@@ -57,7 +62,12 @@ interface EventStore {
 
     /** Changed or deleted occurrences that this scope would reset. [changed] null: a deletion, which resets none. */
     suspend fun resetCount(original: EventDetails, changed: EventDraft?, scope: SeriesScope): Int
+
+    /** The colors an event of this calendar can have. Empty: the account knows none. */
+    suspend fun eventColors(calendarId: Long): List<Int>
 }
+
+private val SEARCH_DAYS = listOf(31L, 366L, 1830L)
 
 /** The only place that writes events to the calendars Android holds. */
 class PhoneEventStore(context: Context) : EventStore {
@@ -70,6 +80,28 @@ class PhoneEventStore(context: Context) : EventStore {
             null
         }
     }
+
+    override suspend fun find(eventId: Long, begin: Instant?, now: Instant): EventDetails? = withContext(Dispatchers.IO) {
+        try {
+            begin?.let { details(eventId, it) } ?: nearest(eventId, (begin ?: now).toEpochMilli())?.let { details(eventId, Instant.ofEpochMilli(it)) }
+        } catch (_: SecurityException) {
+            null
+        }
+    }
+
+    private fun nearest(eventId: Long, time: Long): Long? {
+        val event = row(eventId) ?: return null
+        if (!event.repeats) return event.start
+        // Android works out all events of the asked time, so the far years come only if needed.
+        for (days in SEARCH_DAYS) begins(eventId, time, time + Duration.ofDays(days).toMillis()).minOrNull()?.let { return it }
+        for (days in SEARCH_DAYS) begins(eventId, time - Duration.ofDays(days).toMillis(), time).maxOrNull()?.let { return it }
+        return event.start
+    }
+
+    private fun begins(eventId: Long, from: Long, to: Long): List<Long> = query(
+        Instances.CONTENT_URI.buildUpon().appendPath("$from").appendPath("$to").build(), arrayOf(Instances.BEGIN),
+        "${Instances.EVENT_ID} = $eventId",
+    ) { getLong(0) }
 
     override suspend fun current(original: EventDetails): EventDetails? = withContext(Dispatchers.IO) {
         try {
@@ -158,6 +190,30 @@ class PhoneEventStore(context: Context) : EventStore {
         if (fields.movesSeries()) exceptions.size + event.deletedDates.count { it.toEpochMilli() >= from }
         else exceptions.count { !it.canceled }
     }
+
+    override suspend fun eventColors(calendarId: Long): List<Int> = withContext(Dispatchers.IO) {
+        try {
+            accountColors(calendarId).values.distinct().ifEmpty { if (isLocal(calendarId)) PALETTE else emptyList() }
+        } catch (_: SecurityException) {
+            emptyList()
+        }
+    }
+
+    /** By key, in the order of the account. */
+    private fun accountColors(calendarId: Long): Map<String, Int> {
+        val (name, type) = accountOf(calendarId) ?: return emptyMap()
+        return resolver.query(
+            Colors.CONTENT_URI, arrayOf(Colors.COLOR_KEY, Colors.COLOR),
+            "${Colors.ACCOUNT_NAME} = ? AND ${Colors.ACCOUNT_TYPE} = ? AND ${Colors.COLOR_TYPE} = ${Colors.TYPE_EVENT}", arrayOf(name, type), null,
+        )?.use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.text(0) to cursor.opaque(1)) } }.orEmpty()
+            .sortedWith(compareBy({ it.first.toIntOrNull() ?: Int.MAX_VALUE }, { it.first })).toMap()
+    }
+
+    private fun accountOf(calendarId: Long): Pair<String, String>? = query(
+        Calendars.CONTENT_URI, arrayOf(Calendars.ACCOUNT_NAME, Calendars.ACCOUNT_TYPE), "${Calendars._ID} = $calendarId",
+    ) { text(0) to text(1) }.firstOrNull()
+
+    private fun isLocal(calendarId: Long) = accountOf(calendarId)?.second == CalendarContract.ACCOUNT_TYPE_LOCAL
 
     private suspend fun <T> write(failed: T, block: () -> T): T = withContext(Dispatchers.IO) {
         try {
@@ -407,7 +463,16 @@ class PhoneEventStore(context: Context) : EventStore {
         if (DraftField.TITLE in fields) put(Events.TITLE, draft.title)
         if (DraftField.LOCATION in fields) put(Events.EVENT_LOCATION, draft.location)
         if (DraftField.DESCRIPTION in fields) put(Events.DESCRIPTION, draft.description)
-        if (DraftField.COLOR in fields) put(Events.EVENT_COLOR, draft.color)
+        if (DraftField.COLOR in fields) {
+            // Servers know their colors by key. With it Android sets the color itself.
+            val key = draft.color?.let { color -> accountColors(draft.calendarId).entries.find { it.value == color }?.key }
+            if (key != null) {
+                put(Events.EVENT_COLOR_KEY, key)
+            } else {
+                putNull(Events.EVENT_COLOR_KEY)
+                put(Events.EVENT_COLOR, draft.color)
+            }
+        }
     }
 
     /** Android wants DTEND for a single event and DURATION for one that repeats, never both. */

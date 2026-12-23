@@ -93,7 +93,7 @@ import eu.clearcal.app.core.repeatEndsBeforeBegin
 import eu.clearcal.app.core.weekRule
 import eu.clearcal.app.core.withAllDay
 import eu.clearcal.app.core.withBegin
-import eu.clearcal.app.core.withCalendar
+import eu.clearcal.app.core.withColor
 import eu.clearcal.app.core.withDescription
 import eu.clearcal.app.core.withEnd
 import eu.clearcal.app.core.withLocation
@@ -198,7 +198,7 @@ private fun Fields(
         Times(form, viewModel::change)
         val current = calendars.find { it.id == form.calendarId }
         ChoiceRow(
-            stringResource(R.string.calendar), current?.name.orEmpty(), calendars, { it.name }, { viewModel.change { form -> form.withCalendar(it) } },
+            stringResource(R.string.calendar), current?.name.orEmpty(), calendars, { it.name }, viewModel::choose,
         ) { CalendarDot(it.color) }
         Repetition(form, viewModel::change)
         val access = rememberNotificationAccess()
@@ -217,7 +217,8 @@ private fun Fields(
         TextLine(form.description, stringResource(R.string.description), KeyboardCapitalization.Sentences, lines = 3) {
             viewModel.change { form -> form.withDescription(it) }
         }
-        More(form, viewModel::change)
+        val eventColors by viewModel.colors.collectAsStateWithLifecycle()
+        More(form, eventColors, viewModel::change)
     }
 }
 
@@ -438,7 +439,8 @@ private fun Reminders(form: FormState, max: Int, change: ((FormState) -> FormSta
 }
 
 @Composable
-private fun More(form: FormState, change: ((FormState) -> FormState) -> Unit) {
+private fun More(form: FormState, eventColors: List<Int>, change: ((FormState) -> FormState) -> Unit) {
+    if (form.repeat == null && eventColors.isEmpty()) return
     var open by rememberSaveable { mutableStateOf(false) }
     if (!open) {
         TextButton(onClick = { open = true }, Modifier.padding(start = 4.dp, top = 12.dp)) {
@@ -447,6 +449,14 @@ private fun More(form: FormState, change: ((FormState) -> FormState) -> Unit) {
         return
     }
     form.repeat?.let { rule -> RepetitionEnd(rule, form.firstDay) { end -> change { it.withRepeat(rule.copy(end = end)) } } }
+    if (eventColors.isEmpty()) return
+    Section(stringResource(R.string.color))
+    ColorChoice(eventColors, form.color, Modifier.padding(horizontal = 12.dp)) { change { form -> form.withColor(it) } }
+    if (form.color != null) {
+        TextButton(onClick = { change { it.withColor(null) } }, Modifier.padding(horizontal = 4.dp)) {
+            Text(stringResource(R.string.color_of_calendar), color = LocalClearColors.current.mark, fontSize = 16.sp)
+        }
+    }
 }
 
 private enum class EndKind(val label: Int) { NEVER(R.string.ends_never), ON(R.string.ends_on), AFTER(R.string.ends_after) }

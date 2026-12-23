@@ -138,4 +138,18 @@
     <string name="event_deleted">Event deleted</string>
     <string name="undo">Undo</string>
     <string name="delete_failed">The event could not be deleted. Maybe it was changed elsewhere in the meantime.</string>
+    <string name="color">Color</string>
+    <string name="color_of">Color of %1$s</string>
+    <string name="color_of_calendar">Color of the calendar</string>
+    <string name="color_of_phone">Color from the phone</string>
+    <string name="color_number">%1$s, color %2$d of %3$d</string>
+    <string name="color_red">Red</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_turquoise">Turquoise</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_violet">Violet</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_gray">Gray</string>
 </resources>

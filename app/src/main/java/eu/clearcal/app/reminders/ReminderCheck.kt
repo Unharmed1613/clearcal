@@ -5,6 +5,7 @@ import eu.clearcal.app.core.Occurrence
 import eu.clearcal.app.core.dueReminders
 import eu.clearcal.app.data.CalendarSource
 import eu.clearcal.app.data.SettingsStore
+import eu.clearcal.app.data.colored
 import eu.clearcal.app.data.shows
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -38,7 +39,7 @@ class ReminderCheck(
         val shown = settings.settings.first()
         val hidden = source.calendars().filterNot(shown::shows).map { it.id }.toSet()
         for (occurrence in dueReminders(sources, checked, now.time, now.zone)) {
-            if (occurrence.calendarId !in hidden) notifier.show(occurrence)
+            if (occurrence.calendarId !in hidden) notifier.show(shown.colored(occurrence))
         }
         state.setChecked(now.time)
     }

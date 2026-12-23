@@ -60,7 +60,7 @@ private class LoadedEvent(val details: EventDetails?)
 
 /** Everything about one occurrence. Closes itself when the occurrence is gone. */
 @Composable
-fun EventScreen(viewModel: CalendarViewModel, page: Screen.Event, onBack: () -> Unit, onEdit: (EventDetails) -> Unit) {
+fun EventScreen(viewModel: CalendarViewModel, page: Screen.Event, onBack: () -> Unit, onDeleted: (EventDetails) -> Unit, onEdit: (EventDetails) -> Unit) {
     val context = LocalContext.current
     val loaded by remember(page) { viewModel.event(page.eventId, page.occurrenceBegin).map(::LoadedEvent) }
         .collectAsStateWithLifecycle(null)
@@ -73,7 +73,7 @@ fun EventScreen(viewModel: CalendarViewModel, page: Screen.Event, onBack: () -> 
                 }
                 DeleteButton(details) {
                     viewModel.delete(details, it)
-                    onBack()
+                    onDeleted(details)
                 }
             }
         }

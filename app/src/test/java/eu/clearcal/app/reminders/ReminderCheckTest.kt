@@ -62,6 +62,13 @@ class ReminderCheckTest {
         assertEquals(0, shown.size)
     }
 
+    @Test fun `the notification has the own calendar color`() = runTest {
+        settings.settings.value = Settings(calendarColors = mapOf(1L to 77))
+        source.reminders = source.reminders!!.map { it.copy(occurrence = it.occurrence.copy(color = 10)) }
+        check().run()
+        assertEquals(listOf(77), shown.map { it.color })
+    }
+
     @Test fun `the first run ever notifies nothing`() = runTest {
         state.time = null
         check().run()

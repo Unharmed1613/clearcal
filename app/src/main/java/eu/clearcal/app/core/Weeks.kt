@@ -39,6 +39,9 @@ object Pages {
     val dayCount = ChronoUnit.DAYS.between(first, last).toInt() + 1
     val weekCount = dayCount / 7 + 2
 
+    /** Whether the views reach this day. */
+    operator fun contains(d: LocalDate) = d in first..last
+
     fun monthPage(m: YearMonth): Int = ChronoUnit.MONTHS.between(firstMonth, m).toInt().coerceIn(0, monthCount - 1)
     fun month(page: Int): YearMonth = firstMonth.plusMonths(page.toLong())
 

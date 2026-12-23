@@ -14,6 +14,7 @@ import eu.clearcal.app.core.details
 import eu.clearcal.app.core.draft
 import eu.clearcal.app.core.timed
 import eu.clearcal.app.core.withAllDay
+import eu.clearcal.app.core.withColor
 import eu.clearcal.app.core.withEnd
 import eu.clearcal.app.data.FakeEvents
 import eu.clearcal.app.data.FakeSource
@@ -82,6 +83,19 @@ class EventFormViewModelTest {
     @Test fun `a deleted default calendar falls back to the first writable one`() {
         store.settings.value = Settings(defaultCalendar = 99)
         assertEquals(2L, form().state.value!!.calendarId)
+    }
+
+    @Test fun `the color goes when the other calendar does not know it`() {
+        events.colors = mapOf(2L to listOf(5, 6), 3L to listOf(6, 7))
+        val form = form()
+        assertEquals(listOf(5, 6), form.colors.value)
+        form.change { it.withColor(6) }
+        form.choose(calendar(3))
+        assertEquals(3L to 6, form.state.value!!.run { calendarId to color })
+        assertEquals(listOf(6, 7), form.colors.value)
+        form.change { it.withColor(7) }
+        form.choose(calendar(2))
+        assertEquals(2L to null, form.state.value!!.run { calendarId to color })
     }
 
     @Test fun `without a writable calendar there is no form`() {
