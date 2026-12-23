@@ -2,10 +2,12 @@ package eu.clearcal.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import eu.clearcal.app.core.EventDetails
 import eu.clearcal.app.core.Occurrence
 import eu.clearcal.app.core.PhoneCalendar
 import eu.clearcal.app.core.groupByDay
 import eu.clearcal.app.data.CalendarSource
+import eu.clearcal.app.data.EventStore
 import eu.clearcal.app.data.Settings
 import eu.clearcal.app.data.SettingsStore
 import eu.clearcal.app.data.ViewKind
@@ -44,6 +46,7 @@ const val AGENDA_YEARS = 5L
 class CalendarViewModel(
     private val source: CalendarSource,
     private val store: SettingsStore,
+    private val events: EventStore,
     private val clock: () -> Now,
 ) : ViewModel() {
     /** null until loaded, so the start view does not flicker. */
@@ -90,6 +93,10 @@ class CalendarViewModel(
             groupByDay(all.filter { it.calendarId !in hidden }, from, to, zone)
         }.distinctUntilChanged()
     }
+
+    /** Reads again on every provider change. null: the occurrence is gone. */
+    fun event(eventId: Long, occurrenceBegin: Instant): Flow<EventDetails?> =
+        reads.mapLatest { events.read(eventId, occurrenceBegin) }.distinctUntilChanged()
 
     /** Until the user chooses for the first time, the visibility stored on the phone counts. */
     fun isShown(calendar: PhoneCalendar, settings: Settings): Boolean =

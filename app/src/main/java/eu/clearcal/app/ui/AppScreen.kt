@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import eu.clearcal.app.CalendarViewModel
 import eu.clearcal.app.R
+import eu.clearcal.app.core.Occurrence
 import eu.clearcal.app.data.ViewKind
 import eu.clearcal.app.ui.theme.LocalClearColors
 import kotlinx.coroutines.delay
@@ -65,7 +66,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
-fun AppScreen(viewModel: CalendarViewModel, agenda: LazyListState, onOpenCalendars: () -> Unit) {
+fun AppScreen(viewModel: CalendarViewModel, agenda: LazyListState, onOpenCalendars: () -> Unit, onOpen: (Occurrence) -> Unit) {
     KeepCurrent(viewModel)
     val colors = LocalClearColors.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -89,10 +90,10 @@ fun AppScreen(viewModel: CalendarViewModel, agenda: LazyListState, onOpenCalenda
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (view) {
-                ViewKind.MONTH -> MonthView(viewModel)
-                ViewKind.WEEK -> TimeGridView(viewModel, dayCount = 7)
-                ViewKind.DAY -> TimeGridView(viewModel, dayCount = 1)
-                ViewKind.AGENDA -> AgendaView(viewModel, agenda)
+                ViewKind.MONTH -> MonthView(viewModel, onOpen)
+                ViewKind.WEEK -> TimeGridView(viewModel, dayCount = 7, onOpen)
+                ViewKind.DAY -> TimeGridView(viewModel, dayCount = 1, onOpen)
+                ViewKind.AGENDA -> AgendaView(viewModel, agenda, onOpen)
             }
         }
         BottomBar(view, onShow = viewModel::show)

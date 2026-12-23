@@ -56,13 +56,14 @@ class PhoneCalendarSource(context: Context) : CalendarSource {
         Calendars.CONTENT_URI,
         arrayOf(
             Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME, Calendars.ACCOUNT_NAME, Calendars.ACCOUNT_TYPE,
-            Calendars.CALENDAR_COLOR, Calendars.VISIBLE,
+            Calendars.CALENDAR_COLOR, Calendars.VISIBLE, Calendars.CALENDAR_ACCESS_LEVEL, Calendars.MAX_REMINDERS,
         ),
         order = "${Calendars.ACCOUNT_NAME}, ${Calendars.CALENDAR_DISPLAY_NAME}",
     ) {
         PhoneCalendar(
             id = getLong(0), name = text(1), accountName = text(2), accountType = text(3),
             color = opaque(4), visibleInSystem = getInt(5) != 0,
+            writable = getInt(6) >= Calendars.CAL_ACCESS_CONTRIBUTOR, maxReminders = getInt(7).coerceAtLeast(1),
         )
     }
 
@@ -75,6 +76,7 @@ class PhoneCalendarSource(context: Context) : CalendarSource {
             arrayOf(
                 Instances.EVENT_ID, Instances.CALENDAR_ID, Instances.TITLE, Instances.EVENT_LOCATION,
                 Instances.DISPLAY_COLOR, Instances.CALENDAR_COLOR, Instances.BEGIN, Instances.END, Instances.ALL_DAY,
+                Instances.ORIGINAL_ID,
             ),
             // The status is null for most events.
             where = "${Instances.STATUS} IS NULL OR ${Instances.STATUS} != ${Instances.STATUS_CANCELED}",
@@ -82,6 +84,7 @@ class PhoneCalendarSource(context: Context) : CalendarSource {
             Occurrence(
                 eventId = getLong(0), calendarId = getLong(1), title = text(2), location = text(3),
                 color = opaque(4), calendarColor = opaque(5), span = spanOf(getLong(6), getLong(7), getInt(8) != 0),
+                seriesId = if (isNull(9)) null else getLong(9),
             )
         }.filter { val days = it.span.days(zone); days.start <= to && days.endInclusive >= from }
     }
@@ -99,6 +102,6 @@ class PhoneCalendarSource(context: Context) : CalendarSource {
     }
 }
 
-private fun Cursor.text(column: Int): String = getString(column).orEmpty()
+internal fun Cursor.text(column: Int): String = getString(column).orEmpty()
 
-private fun Cursor.opaque(column: Int): Int = getInt(column) or 0xFF000000.toInt()
+internal fun Cursor.opaque(column: Int): Int = getInt(column) or 0xFF000000.toInt()

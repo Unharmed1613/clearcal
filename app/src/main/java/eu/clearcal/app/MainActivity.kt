@@ -1,6 +1,5 @@
 package eu.clearcal.app
 
-import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -21,10 +20,15 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import eu.clearcal.app.data.DataStoreSettings
 import eu.clearcal.app.data.PhoneCalendarSource
+import eu.clearcal.app.core.beginInstant
+import eu.clearcal.app.data.PhoneEventStore
 import eu.clearcal.app.ui.AppScreen
+import eu.clearcal.app.ui.CALENDAR_ACCESS
 import eu.clearcal.app.ui.CalendarsScreen
+import eu.clearcal.app.ui.EventScreen
 import eu.clearcal.app.ui.PermissionScreen
 import eu.clearcal.app.ui.ProvideFormats
+import eu.clearcal.app.ui.Screen
 import eu.clearcal.app.ui.theme.ClearCalTheme
 import java.time.Instant
 import java.time.ZoneId
@@ -42,7 +46,7 @@ class MainActivity : ComponentActivity() {
         val app = applicationContext
         viewModelFactory {
             initializer {
-                CalendarViewModel(PhoneCalendarSource(app), DataStoreSettings(app.settingsStore, app.deviceStore)) {
+                CalendarViewModel(PhoneCalendarSource(app), DataStoreSettings(app.settingsStore, app.deviceStore), PhoneEventStore(app)) {
                     Now(Instant.now(), ZoneId.systemDefault())
                 }
             }
@@ -59,15 +63,24 @@ class MainActivity : ComponentActivity() {
                 if (!hasAccess) {
                     PermissionScreen(onResult = ::checkAccess)
                 } else {
-                    var showCalendars by rememberSaveable { mutableStateOf(false) }
-                    // Kept here, so that the agenda stays where it was while the calendars are open.
+                    var pages by rememberSaveable { mutableStateOf(arrayListOf<Screen>(Screen.Main)) }
+                    fun open(page: Screen) {
+                        pages = ArrayList(pages + page)
+                    }
+                    fun back() {
+                        if (pages.size > 1) pages = ArrayList(pages.dropLast(1))
+                    }
+                    // Kept here, so that the agenda stays where it was while another page is open.
                     val agenda = rememberLazyListState()
                     ProvideFormats(viewModel) {
-                        if (showCalendars) {
-                            BackHandler { showCalendars = false }
-                            CalendarsScreen(viewModel, onBack = { showCalendars = false })
-                        } else {
-                            AppScreen(viewModel, agenda, onOpenCalendars = { showCalendars = true })
+                        BackHandler(enabled = pages.size > 1) { back() }
+                        when (val page = pages.last()) {
+                            Screen.Main -> AppScreen(
+                                viewModel, agenda, onOpenCalendars = { open(Screen.Calendars) },
+                                onOpen = { open(Screen.Event(it.eventId, it.span.beginInstant)) },
+                            )
+                            Screen.Calendars -> CalendarsScreen(viewModel, onBack = ::back)
+                            is Screen.Event -> EventScreen(viewModel, page, onBack = ::back)
                         }
                     }
                 }
@@ -81,6 +94,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun checkAccess() {
-        hasAccess = checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+        hasAccess = CALENDAR_ACCESS.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
     }
 }

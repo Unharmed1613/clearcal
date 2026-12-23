@@ -1,15 +1,19 @@
 package eu.clearcal.app
 
 import eu.clearcal.app.core.BERLIN
+import eu.clearcal.app.core.EventDetails
 import eu.clearcal.app.core.Occurrence
 import eu.clearcal.app.core.PhoneCalendar
 import eu.clearcal.app.core.allDay
 import eu.clearcal.app.core.d
 import eu.clearcal.app.core.days
+import eu.clearcal.app.core.details
+import eu.clearcal.app.core.draft
 import eu.clearcal.app.core.ms
 import eu.clearcal.app.core.occ
 import eu.clearcal.app.core.spanOf
 import eu.clearcal.app.data.CalendarSource
+import eu.clearcal.app.data.EventStore
 import eu.clearcal.app.data.Settings
 import eu.clearcal.app.data.SettingsStore
 import eu.clearcal.app.data.ViewKind
@@ -40,8 +44,9 @@ class CalendarViewModelTest {
     private val day = d("2026-12-22")
     private val source = FakeSource()
     private val store = FakeStore()
+    private val events = FakeEvents()
     private var now = Now(Instant.parse("2026-12-22T11:00:00Z"), BERLIN)
-    private val viewModel by lazy { CalendarViewModel(source, store) { now } }
+    private val viewModel by lazy { CalendarViewModel(source, store, events) { now } }
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
@@ -85,6 +90,17 @@ class CalendarViewModelTest {
         source.occurrences = listOf(occ(allDay("2026-12-22"), "New"))
         source.changes.update { it + 1 }
         assertEquals(listOf("New"), days()!!.getValue(day).map { it.title })
+    }
+
+    @Test fun `an open event follows provider changes`() = runTest {
+        var latest: EventDetails? = null
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.event(1, Instant.EPOCH).collect { latest = it }
+        }
+        assertEquals(null, latest)
+        events.stored = details(draft(title = "New"))
+        source.changes.update { it + 1 }
+        assertEquals("New", latest!!.draft.title)
     }
 
     @Test fun `today moves on after midnight and follows when it was selected`() = runTest {
@@ -183,6 +199,11 @@ private class FakeSource : CalendarSource {
     class Changes(private val state: MutableStateFlow<Int>) : Flow<Unit> by state.map({ }) {
         fun update(change: (Int) -> Int) = state.update(change)
     }
+}
+
+private class FakeEvents : EventStore {
+    var stored: EventDetails? = null
+    override suspend fun read(eventId: Long, occurrenceBegin: Instant) = stored
 }
 
 private class FakeStore : SettingsStore {

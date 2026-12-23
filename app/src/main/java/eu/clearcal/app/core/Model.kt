@@ -16,6 +16,8 @@ data class PhoneCalendar(
     val accountType: String,
     val color: Int,
     val visibleInSystem: Boolean,
+    val writable: Boolean = true,
+    val maxReminders: Int = 5,
 )
 
 sealed interface Span : Serializable {
@@ -33,6 +35,8 @@ data class Occurrence(
     val color: Int,
     val calendarColor: Int,
     val span: Span,
+    /** Set for an occurrence of a series that was changed on its own. */
+    val seriesId: Long? = null,
 )
 
 /** All-day values are read in UTC, as Android stores them. An end before the begin counts as no duration. */

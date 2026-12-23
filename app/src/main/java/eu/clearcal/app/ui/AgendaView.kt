@@ -39,7 +39,7 @@ private class Loaded(val end: LocalDate, val days: Map<LocalDate, List<Occurrenc
 
 /** All occurrences from today on. Every key starts with the day, so that the title can follow. */
 @Composable
-fun AgendaView(viewModel: CalendarViewModel, state: LazyListState) {
+fun AgendaView(viewModel: CalendarViewModel, state: LazyListState, onOpen: (Occurrence) -> Unit) {
     val colors = LocalClearColors.current
     val now by viewModel.now.collectAsStateWithLifecycle()
     val end by viewModel.agendaEnd.collectAsStateWithLifecycle()
@@ -81,7 +81,7 @@ fun AgendaView(viewModel: CalendarViewModel, state: LazyListState) {
                 )
             }
             itemsIndexed(occurrences, key = { index, _ -> "$day/$index" }) { _, occurrence ->
-                OccurrenceRow(occurrence, day, now.zone)
+                OccurrenceRow(occurrence, day, now.zone, onOpen)
             }
         }
     }

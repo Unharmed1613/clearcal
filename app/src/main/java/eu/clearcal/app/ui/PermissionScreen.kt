@@ -35,15 +35,18 @@ import androidx.compose.ui.unit.sp
 import eu.clearcal.app.R
 import eu.clearcal.app.ui.theme.LocalClearColors
 
-/** Shown as long as clearcal may not read the calendars. */
+val CALENDAR_ACCESS = arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+
+/** Shown as long as clearcal may not read and write the calendars. */
 @Composable
 fun PermissionScreen(onResult: () -> Unit) {
     val colors = LocalClearColors.current
     val activity = LocalActivity.current
     // Android no longer asks after repeated refusals; then only the app settings help.
     var refusedForGood by rememberSaveable { mutableStateOf(false) }
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        refusedForGood = !granted && activity?.shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR) == false
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+        val granted = CALENDAR_ACCESS.all { answers[it] == true }
+        refusedForGood = !granted && activity?.shouldShowRequestPermissionRationale(Manifest.permission.WRITE_CALENDAR) == false
         onResult()
     }
     Column(
@@ -68,7 +71,7 @@ fun PermissionScreen(onResult: () -> Unit) {
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
                 } else {
-                    request.launch(Manifest.permission.READ_CALENDAR)
+                    request.launch(CALENDAR_ACCESS)
                 }
             },
             colors = ButtonDefaults.buttonColors(containerColor = colors.action, contentColor = colors.onAction),
