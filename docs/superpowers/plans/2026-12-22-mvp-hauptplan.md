@@ -17,7 +17,7 @@
 | Abschnitt | Danach kann man … | Einzelplan | Stand |
 | --- | --- | --- | --- |
 | 1 Ansichten | alle Termine des Handys sehen | [`abschnitt-1-ansichten`](2026-12-22-abschnitt-1-ansichten.md) | gebaut am 23.12.2026 |
-| 2 Termine | anlegen, ändern, erinnert werden: im Alltag mit Google und DAVx⁵ nutzbar | entsteht vor dem Bau | hier festgelegt |
+| 2 Termine | anlegen, ändern, erinnert werden: im Alltag mit Google und DAVx⁵ nutzbar | [`abschnitt-2-termine`](2026-12-23-abschnitt-2-termine.md) | Plan freigegeben am 23.12.2026, noch nicht gebaut |
 | 3 Eigene Kalender | ohne Konto arbeiten, Feiertage und Geburtstage sehen, sichern | Geburtstage: [`geburtstage`](2026-12-22-geburtstage.md), freigegeben; Rest entsteht vor dem Bau | hier festgelegt |
 | 4 CalDAV-Sync | das Hetzner-Postfach direkt verbinden | entsteht vor dem Bau | hier festgelegt |
 | 5 Abschluss | suchen, Widget nutzen, geführt starten | entsteht vor dem Bau | hier festgelegt |
