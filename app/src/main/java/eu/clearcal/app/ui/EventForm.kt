@@ -328,7 +328,7 @@ private fun TimeLine(label: Int, day: LocalDate, time: LocalTime, allDay: Boolea
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(name, Modifier.padding(end = 12.dp), color = LocalClearColors.current.heading, fontSize = 16.sp, lineHeight = 21.sp)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             ValueButton(formats.mediumDate(day), "$name, ${formats.date(day)}") { picksDay = true }
             if (!allDay) ValueButton(formats.time(time), "$name, ${formats.time(time)}") { picksTime = true }
         }
