@@ -1,8 +1,10 @@
 package eu.clearcal.app.data
 
+import android.Manifest
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Attendees
@@ -10,6 +12,10 @@ import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Events
 import android.provider.CalendarContract.Instances
 import android.provider.CalendarContract.Reminders
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -18,13 +24,16 @@ import java.util.UUID
 val BERLIN: ZoneId = ZoneId.of("Europe/Berlin")
 
 /** A local calendar of its own for each test. Only this one is ever deleted, by its id. */
-class TestCalendar(private val resolver: ContentResolver, access: Int = Calendars.CAL_ACCESS_OWNER) {
+class TestCalendar(
+    private val resolver: ContentResolver, access: Int = Calendars.CAL_ACCESS_OWNER,
+    private val accountType: String = CalendarContract.ACCOUNT_TYPE_LOCAL,
+) {
     private val account = "clearcal-test-${UUID.randomUUID()}"
     val id: Long = ContentUris.parseId(
         resolver.insert(
             Calendars.CONTENT_URI.asSyncAdapter(),
             valuesOf(
-                Calendars.ACCOUNT_NAME to account, Calendars.ACCOUNT_TYPE to CalendarContract.ACCOUNT_TYPE_LOCAL,
+                Calendars.ACCOUNT_NAME to account, Calendars.ACCOUNT_TYPE to accountType,
                 Calendars.NAME to account, Calendars.CALENDAR_DISPLAY_NAME to account, Calendars.CALENDAR_COLOR to 0xFF2D628C.toInt(),
                 Calendars.CALENDAR_ACCESS_LEVEL to access, Calendars.OWNER_ACCOUNT to OWNER,
                 Calendars.VISIBLE to 1, Calendars.SYNC_EVENTS to 1,
@@ -77,7 +86,7 @@ class TestCalendar(private val resolver: ContentResolver, access: Int = Calendar
 
     /** Everything stored about an event, apart from bookkeeping. */
     fun rowOf(event: Long): Map<String, String?> =
-        rows(Events.CONTENT_URI, "${Events._ID} = $event").single() - setOf(Events.DIRTY, Events.MUTATORS, Events.LAST_DATE)
+        rows(Events.CONTENT_URI, "${Events._ID} = $event").single() - setOf(Events.DIRTY, Events.MUTATORS, Events.LAST_DATE, Events._SYNC_ID)
 
     fun hasRow(event: Long) = rows(Events.CONTENT_URI, "${Events._ID} = $event AND ${Events.DELETED} = 0").isNotEmpty()
 
@@ -108,7 +117,7 @@ class TestCalendar(private val resolver: ContentResolver, access: Int = Calendar
 
     private fun Uri.asSyncAdapter() = buildUpon().appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
         .appendQueryParameter(Calendars.ACCOUNT_NAME, account)
-        .appendQueryParameter(Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL).build()
+        .appendQueryParameter(Calendars.ACCOUNT_TYPE, accountType).build()
 
     companion object {
         const val OWNER = "clearcal-test@example.org"
@@ -129,4 +138,12 @@ fun valuesOf(vararg pairs: Pair<String, Any?>) = ContentValues().apply {
         is Long -> put(key, value)
         else -> error("$key: $value")
     }
+}
+
+/** Granting needs UiAutomation, which only one app on the device can use at a time. So it is left alone when access is there. */
+fun calendarAccess(): TestRule {
+    val needed = arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    return if (needed.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) RuleChain.emptyRuleChain()
+    else GrantPermissionRule.grant(*needed)
 }

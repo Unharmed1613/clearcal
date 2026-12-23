@@ -126,6 +126,17 @@ fun deleteScopes(details: EventDetails): List<SeriesScope> = when {
     else -> SeriesScope.entries
 }
 
+/** Whether deleting [details] with [scope] takes this occurrence along. */
+fun Occurrence.isIn(details: EventDetails, scope: SeriesScope): Boolean {
+    val series = details.seriesId ?: details.eventId
+    return when (scope) {
+        SeriesScope.THIS -> eventId == details.eventId && span.beginInstant == details.occurrenceBegin
+        SeriesScope.THIS_AND_FOLLOWING ->
+            (eventId == series || seriesId == series) && span.beginInstant >= (details.originalBegin ?: details.occurrenceBegin)
+        SeriesScope.ALL -> eventId == series || seriesId == series
+    }
+}
+
 data class RuleSplit(val before: String, val after: String)
 
 /** [passed]: occurrences of the rule before [cut], also deleted and changed ones. */
@@ -185,3 +196,23 @@ fun movedRule(rule: String, old: Span, new: Span, zone: ZoneId): String {
     return parts.filterNot { (name, _) -> simple && days != 0L && name in setOf("BYDAY", "BYMONTHDAY", "BYMONTH") }
         .map { (name, value) -> name to if (name == "UNTIL") movedUntil(value) else value }.asRule()
 }
+
+/** The times of EXDATE as Android stores them: comma-separated in UTC, or lines of "zone;times". Days count from midnight UTC. */
+fun parseDates(text: String): List<Instant> = text.lines().flatMap { line ->
+    val zone = try {
+        ZoneId.of(line.substringBefore(';', "UTC").trim())
+    } catch (_: DateTimeException) {
+        ZoneOffset.UTC
+    }
+    line.substringAfter(';').split(',').mapNotNull {
+        when (val time = untilOf(it.trim())) {
+            null -> null
+            is Until.Day -> time.day.atStartOfDay(ZoneOffset.UTC).toInstant()
+            is Until.Local -> time.time.atZone(zone).toInstant()
+            is Until.Utc -> time.time
+        }
+    }
+}
+
+fun List<Instant>.asDates(allDay: Boolean): String =
+    joinToString(",") { if (allDay) BasicDate.format(it.atOffset(ZoneOffset.UTC).toLocalDate()) else it.asUntil() }

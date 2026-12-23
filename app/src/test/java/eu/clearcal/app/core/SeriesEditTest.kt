@@ -129,6 +129,16 @@ class SeriesEditTest {
         assertEquals("FREQ=WEEKLY;UNTIL=20270106", movedRule("FREQ=WEEKLY;UNTIL=20270105", day, allDay("2026-12-23"), BERLIN))
     }
 
+    @Test fun `stored dates are read and written`() {
+        val two = listOf(Instant.parse("2027-01-05T14:00:00Z"), Instant.parse("2027-01-12T14:00:00Z"))
+        assertEquals(two, parseDates("20270105T140000Z,20270112T140000Z"))
+        assertEquals(two, parseDates("Europe/Berlin;20270105T150000\n20270112T140000Z"))
+        assertEquals(listOf(Instant.parse("2027-01-05T00:00:00Z")), parseDates("20270105"))
+        assertEquals(emptyList<Instant>(), parseDates("nonsense,"))
+        assertEquals("20270105T140000Z,20270112T140000Z", two.asDates(allDay = false))
+        assertEquals("20270105,20270112", two.asDates(allDay = true))
+    }
+
     @Test fun `extra dates cannot be moved along`() {
         val extra = weekly.copy(hasExtraDates = true)
         assertEquals(listOf(THIS), editScopes(extra, extra.draft.copy(span = timed("2026-12-22T17:00", "2026-12-22T18:00"))))
