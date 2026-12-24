@@ -334,8 +334,10 @@ Tests: `wrong password asks the server once only`, `pauses grow and reset after 
 - [ ] **5.2 Agenda-Widget** (Glance): nächste Termine nach Tagen, Antippen öffnet den Termin, Plus legt an. Neu gezeichnet bei Änderungen, um Mitternacht und nach Zeitzonenwechsel. Ohne Kalenderzugriff ein Hinweis statt einer leeren Fläche.
 - [ ] **5.3 Erster Start:** Auswahlseite mit drei Wegen, kombinierbar; danach Kalenderzugriff, Geburtstage mit Kontakten, Mitteilungen, Hinweis auf doppelte Erinnerungen. Jeder Schritt lässt sich überspringen, nichts wird zweimal gefragt. Ersetzt `PermissionScreen` als Einstieg.
 - [ ] **5.4 Feinschliff:** TalkBack, Schrift 200 %, von rechts nach links, Tablet und Querformat, 5.000 Termine ohne Ruckeln, Android 8.0 und die neueste Version. Übersetzungstexte auf Vollständigkeit prüfen.
+- [ ] **5.5 Leere Stelle antippen** (Timo, 24.12.2026; vor 5.4 bauen): In Woche und Tag öffnet ein Tipp auf eine freie Stelle im Stundenraster das Formular mit diesem Tag und dieser Uhrzeit. Beginn auf die halbe Stunde abgerundet, Dauer 1 Stunde. Wischen und Scrollen lösen nichts aus, ein Tipp auf einen Termin öffnet weiter den Termin. Für TalkBack bleibt der Plus-Knopf der Weg. **[Vorschlag zu den Einzelheiten]**
+- [ ] **5.6 Zu Datum springen** (Timo, 24.12.2026; vor 5.4 bauen): Antippen des Monatsnamens oben öffnet die Datumsauswahl, in allen vier Ansichten. Danach zeigt die aktuelle Ansicht den gewählten Tag, die Agenda beginnt dort. Der Titel ist als Knopf erkennbar, auch für TalkBack. **[Vorschlag zu den Einzelheiten]**
 
-Tests: `umlauts match`, `past hits are above today`, `widget moves on at midnight`, `refused contacts are not asked again`.
+Tests: `umlauts match`, `past hits are above today`, `widget moves on at midnight`, `refused contacts are not asked again`, `tap on a free slot starts at the half hour`, `tap on an event still opens it`, `picked date is shown in every view`.
 
 ## Veröffentlichung 1.0 [Vorschlag]
 
@@ -361,7 +363,7 @@ Weiter nach der Prio-Liste in `clearcal-funktionen.md`: erst die 15 Sprachen, da
 | Teil des MVP-Entwurfs | Aufgabe |
 | --- | --- |
 | Erster Start | 5.3 |
-| Ansichten | Abschnitt 1; Suche 5.1, Plus-Knopf 2.5 |
+| Ansichten | Abschnitt 1; Suche 5.1, Plus-Knopf 2.5; nachträglich dazu (24.12.2026) 5.5 und 5.6 |
 | Termin anlegen und ändern | 2.1 bis 2.5, 2.7 |
 | Erinnerungen | 2.6 |
 | CalDAV-Sync, Konflikte, Verschlüsselung | 4.1 bis 4.8 |
