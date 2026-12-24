@@ -148,7 +148,7 @@ class PhoneEventStore(context: Context) : EventStore {
         when {
             DraftField.CALENDAR in fields -> {
                 if (!isWritable(target.calendarId)) return@write SaveResult.NOT_WRITABLE
-                return@write moveToCalendar(stored, event, target, fields)
+                return@write replace(stored, event, target, fields)
             }
             stored.seriesId != null -> batch.changeOne(stored.seriesId) {
                 batch.updateEvent(stored.eventId, target, fields, target.span, rule = null, repeats = false)
@@ -158,6 +158,13 @@ class PhoneEventStore(context: Context) : EventStore {
             scope == SeriesScope.THIS -> batch.changeOne(stored.eventId) { batch.insertException(stored, target, fields) }
             scope == SeriesScope.THIS_AND_FOLLOWING && passed(stored.eventId, event, stored.occurrenceBegin) > 0 ->
                 batch.split(stored, event, target, fields)
+            fields.movesSeries() && event.synced && !event.isLocal && exceptionsOf(stored.eventId).isNotEmpty() -> {
+                // Servers keep the date of a deleted exception canceled, Google also after the series was changed. Only a new series has all dates.
+                if (stored.canChangeCalendar) return@write replace(stored, event, target, fields)
+                // A new series would lose the guests and extra dates. At another time the canceled dates do not matter.
+                if (hasSameTime(stored, target)) return@write SaveResult.NOT_WRITABLE
+                batch.updateSeries(stored, event, target, fields)
+            }
             else -> batch.updateSeries(stored, event, target, fields)
         }
         batch.run()
@@ -241,8 +248,16 @@ class PhoneEventStore(context: Context) : EventStore {
         }
     }
 
-    /** The other calendar gets the event first. Only then the old one is deleted, so that a failure never loses it. */
-    private fun moveToCalendar(stored: EventDetails, event: Row, target: EventDraft, fields: Set<DraftField>): SaveResult {
+    private fun hasSameTime(stored: EventDetails, target: EventDraft): Boolean {
+        val old = stored.draft.span
+        val new = target.span
+        if (old !is Span.Timed || new !is Span.Timed) return old is Span.AllDay && new is Span.AllDay
+        val zone = stored.draft.zone
+        return old.begin.atZone(zone).toLocalTime() == new.begin.atZone(zone).toLocalTime()
+    }
+
+    /** The new event, maybe in another calendar, comes first. Only then the old one is deleted, so that a failure never loses it. */
+    private fun replace(stored: EventDetails, event: Row, target: EventDraft, fields: Set<DraftField>): SaveResult {
         val copy = Batch()
         if (event.repeats && target.rule != null) {
             val deleted = if (fields.movesSeries()) emptyList() else event.deletedDates + canceledDates(stored.eventId, Long.MIN_VALUE)
@@ -257,7 +272,7 @@ class PhoneEventStore(context: Context) : EventStore {
                 deleteEvent(stored.eventId)
             }.run()
         } catch (e: Exception) {
-            // Otherwise the event would stay in both calendars.
+            // Otherwise the event would be there twice.
             resolver.delete(created, null, null)
             throw e
         }

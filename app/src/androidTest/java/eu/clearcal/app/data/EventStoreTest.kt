@@ -504,6 +504,40 @@ class EventStoreTest {
         shown(hour("2027-01-27"), hour("2027-02-27"), hour("2027-03-27"), hour("2027-04-27"))
     }
 
+    /** Three weeks known to a server: the second one changed, the third one deleted. */
+    private fun syncedSeries(account: TestCalendar): Long {
+        val series = account.event(Events.RRULE to "FREQ=WEEKLY;COUNT=3", Events._SYNC_ID to "s1")
+        account.reminder(series, 10)
+        account.exception(series, at("2026-12-08T15:00"), Events.TITLE to "Changed", Events._SYNC_ID to "s1_1")
+        account.exception(series, at("2026-12-15T15:00"), Events.STATUS to Events.STATUS_CANCELED, Events._SYNC_ID to "s1_2")
+        assertEquals(listOf(hour("2026-12-01"), hour("2026-12-08", title = "Changed")), account.instances())
+        return series
+    }
+
+    @Test fun resettingASyncedSeriesMakesANewOne() {
+        // For Google, deleting a changed occurrence cancels its date, also in the changed series.
+        val account = newCalendar(type = "eu.clearcal.test")
+        val series = syncedSeries(account)
+        assertEquals(SAVED, update(read(series, "2026-12-01T15:00")!!, ALL) { copy(rule = "FREQ=WEEKLY;COUNT=4") })
+        assertEquals(listOf("2026-12-01", "2026-12-08", "2026-12-15", "2026-12-22").map { hour(it) }, account.instances())
+        assertFalse(account.hasRow(series))
+        assertEquals(listOf(10), read(account.eventIds().single(), "2026-12-15T15:00")!!.draft.reminders)
+    }
+
+    @Test fun aSyncedSeriesWithGuestsIsOnlyResetAtAnotherTime() {
+        val account = newCalendar(type = "eu.clearcal.test")
+        val series = syncedSeries(account)
+        account.guest(series, "guest@example.org")
+        val before = account.instances()
+        assertEquals(NOT_WRITABLE, update(read(series, "2026-12-01T15:00")!!, ALL) { copy(rule = "FREQ=WEEKLY;COUNT=4") })
+        assertEquals(before, account.instances())
+        val later = span("2026-12-01T16:00", "2026-12-01T17:00")
+        assertEquals(SAVED, update(read(series, "2026-12-01T15:00")!!, ALL) { copy(span = later) })
+        assertEquals(listOf("2026-12-01", "2026-12-08", "2026-12-15").map { hour(it, 16) }, account.instances())
+        assertTrue(account.hasRow(series))
+        assertEquals(1, account.guests(series).size)
+    }
+
     @Test fun aFailingBatchChangesNothing() {
         val event = series("FREQ=WEEKLY;COUNT=4")
         val row = calendar.rowOf(event)
