@@ -18,7 +18,7 @@
 | --- | --- | --- | --- |
 | 1 Ansichten | alle Termine des Handys sehen | [`abschnitt-1-ansichten`](2026-12-22-abschnitt-1-ansichten.md) | gebaut am 23.12.2026 |
 | 2 Termine | anlegen, ändern, erinnert werden: im Alltag mit Google und DAVx⁵ nutzbar | [`abschnitt-2-termine`](2026-12-23-abschnitt-2-termine.md) | Plan freigegeben am 23.12.2026, noch nicht gebaut |
-| 3 Eigene Kalender | ohne Konto arbeiten, Feiertage und Geburtstage sehen, sichern | Geburtstage: [`geburtstage`](2026-12-22-geburtstage.md), freigegeben; Rest entsteht vor dem Bau | hier festgelegt |
+| 3 Eigene Kalender | ohne Konto arbeiten, Feiertage und Geburtstage sehen, sichern | [`abschnitt-3-eigene-kalender`](2026-12-23-abschnitt-3-eigene-kalender.md), danach Geburtstage: [`geburtstage`](2026-12-22-geburtstage.md) | Plan freigegeben am 24.12.2026, noch nicht gebaut; Geburtstage freigegeben |
 | 4 CalDAV-Sync | das Hetzner-Postfach direkt verbinden | entsteht vor dem Bau | hier festgelegt |
 | 5 Abschluss | suchen, Widget nutzen, geführt starten | entsteht vor dem Bau | hier festgelegt |
 | Veröffentlichung | 1.0 aus dem Play Store laden | Checkliste unten | hier festgelegt |
@@ -211,7 +211,7 @@ Ostern = O. In jedem Land: 1.1., O−2, O+1, 1.5., O+39, O+50, 3.10., 25.12., 26
 | Allerheiligen 1.11. | BW, BY, NW, RP, SL |
 | Buß- und Bettag, Mittwoch vor dem 23.11. | SN |
 
-- [ ] Die Tabelle vor dem Bau an den Feiertagsgesetzen der Länder prüfen, auch auf einmalige Feiertage in den nächsten fünf Jahren (Berlin 2028). Sie stammt hier aus Claudes Wissen und ist noch nicht belegt.
+- [ ] Die Tabelle vor dem Bau an den Feiertagsgesetzen der Länder prüfen, auch auf einmalige Feiertage in den nächsten fünf Jahren (Berlin 2028). Erledigt am 23.12.2026: Es gilt die Tabelle im Einzelplan für Abschnitt 3.
 - [ ] Vom Vorjahr bis fünf Jahre voraus schreiben, jährlich verlängern. Landwechsel ersetzt die Einträge. Nur lesbar, ohne Erinnerung.
 
 Tests: Ostern 2026 = 5.4., 2027 = 28.3., 2028 = 16.4.; Buß- und Bettag 2026 = 18.11.; je Land die volle Liste für 2027; `Corpus Christi is regional in Saxony`.
