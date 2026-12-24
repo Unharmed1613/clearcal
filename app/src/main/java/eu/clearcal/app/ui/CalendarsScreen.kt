@@ -5,47 +5,44 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearcal.app.CalendarViewModel
 import eu.clearcal.app.R
+import eu.clearcal.app.core.PALETTE
+import eu.clearcal.app.core.PhoneCalendar
 import eu.clearcal.app.core.weekRule
+import eu.clearcal.app.data.defaultCalendar
+import eu.clearcal.app.data.shows
 import eu.clearcal.app.ui.theme.LocalClearColors
 import java.time.DayOfWeek
 
@@ -56,15 +53,7 @@ fun CalendarsScreen(viewModel: CalendarViewModel, onBack: () -> Unit) {
     val settings = viewModel.settings.collectAsStateWithLifecycle().value
     val calendars by viewModel.calendars.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().background(colors.page).safeDrawingPadding()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back), tint = colors.heading)
-            }
-            Text(
-                stringResource(R.string.calendars), Modifier.padding(start = 4.dp).semantics { heading() },
-                color = colors.heading, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold,
-            )
-        }
+        PageBar(stringResource(R.string.calendars), onBack)
         if (settings == null) return@Column
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             if (calendars.isEmpty()) Note(stringResource(R.string.no_calendars))
@@ -72,14 +61,33 @@ fun CalendarsScreen(viewModel: CalendarViewModel, onBack: () -> Unit) {
                 val (type, name) = account
                 Section(if (type == CalendarContract.ACCOUNT_TYPE_LOCAL) stringResource(R.string.on_this_phone) else name)
                 for (calendar in own) {
-                    SwitchRow(viewModel.isShown(calendar, settings), { viewModel.setCalendarShown(calendar.id, it) }) {
-                        Box(Modifier.size(16.dp).background(Color(calendar.color), CircleShape))
+                    SwitchRow(settings.shows(calendar), { viewModel.setCalendarShown(calendar.id, it) }) {
+                        ColorButton(calendar, calendar.id in settings.calendarColors) { viewModel.setCalendarColor(calendar.id, it) }
                         Text(
-                            calendar.name, Modifier.weight(1f).padding(horizontal = 16.dp), color = colors.heading,
+                            calendar.name, Modifier.weight(1f).padding(end = 16.dp), color = colors.heading,
                             fontSize = 16.sp, lineHeight = 21.sp,
                         )
                     }
                 }
+            }
+            val writable = calendars.filter { it.writable }
+            val target = settings.defaultCalendar(calendars)
+            if (target != null) {
+                Section(stringResource(R.string.new_events))
+                ChoiceRow(stringResource(R.string.calendar), target.name, writable, { it.name }, { viewModel.setDefaultCalendar(it.id) }) {
+                    CalendarDot(it.color)
+                }
+                val access = rememberNotificationAccess()
+                DefaultReminder(R.string.reminder_timed, settings.timedReminder, false) {
+                    viewModel.setTimedReminder(it)
+                    if (it != null) access.request()
+                }
+                DefaultReminder(R.string.reminder_all_day, settings.allDayReminder, true) {
+                    viewModel.setAllDayReminder(it)
+                    if (it != null) access.request()
+                }
+                if (!access.isAllowed) NotificationsOffHint()
+                if (rememberHasGoogleCalendar()) GoogleCalendarHint()
             }
             Section(stringResource(R.string.settings))
             WeekStart(settings.weekStart, viewModel::setWeekStart)
@@ -96,66 +104,51 @@ fun CalendarsScreen(viewModel: CalendarViewModel, onBack: () -> Unit) {
     }
 }
 
+/** The dot of the calendar. Its color changes in clearcal only. */
 @Composable
-private fun Section(title: String) {
-    Text(
-        title, Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp).semantics { heading() },
-        color = LocalClearColors.current.mark, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold,
-    )
-}
-
-@Composable
-private fun Note(text: String) {
-    Text(
-        text, Modifier.padding(horizontal = 16.dp, vertical = 16.dp), color = LocalClearColors.current.body,
-        fontSize = 14.sp, lineHeight = 20.sp,
-    )
-}
-
-/** The whole row switches. */
-@Composable
-private fun SwitchRow(checked: Boolean, onChange: (Boolean) -> Unit, content: @Composable RowScope.() -> Unit) {
-    val colors = LocalClearColors.current
-    Row(
-        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange)
-            .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        content()
-        Switch(
-            checked, onCheckedChange = null,
-            colors = SwitchDefaults.colors(
-                checkedTrackColor = colors.action, checkedThumbColor = colors.onAction,
-                uncheckedTrackColor = colors.soft, uncheckedThumbColor = colors.mark, uncheckedBorderColor = colors.mark,
-            ),
-        )
+private fun ColorButton(calendar: PhoneCalendar, isOwn: Boolean, onChoose: (Int?) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val label = stringResource(R.string.color_of, calendar.name)
+    Box(Modifier.width(36.dp)) {
+        // The dot stays in line with the other texts, the touch target reaches into the margin.
+        Box(
+            Modifier.offset((-8).dp).requiredSize(48.dp).clip(CircleShape).clickable(role = Role.Button) { open = true }
+                .semantics { contentDescription = label },
+            Alignment.Center,
+        ) { CalendarDot(calendar.color) }
     }
+    if (!open) return
+    fun choose(color: Int?) {
+        open = false
+        onChoose(color)
+    }
+    AlertDialog(
+        onDismissRequest = { open = false },
+        confirmButton = {},
+        dismissButton = { TextButton({ open = false }) { Text(stringResource(R.string.cancel), fontSize = 16.sp) } },
+        title = { Text(calendar.name, fontSize = 20.sp, lineHeight = 26.sp) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                ColorChoice(PALETTE, calendar.color.takeIf { isOwn }) { choose(it) }
+                if (isOwn) TextButton({ choose(null) }) { Text(stringResource(R.string.color_of_phone), fontSize = 16.sp) }
+            }
+        },
+    )
 }
 
 @Composable
 private fun WeekStart(chosen: DayOfWeek?, onChoose: (DayOfWeek?) -> Unit) {
-    val colors = LocalClearColors.current
     val formats = LocalFormats.current
     val region = stringResource(R.string.week_start_region, formats.weekday(weekRule(null, formats.region).firstDay))
-    var open by remember { mutableStateOf(false) }
-    Box {
-        Column(
-            Modifier.fillMaxWidth().clickable(role = Role.DropdownList) { open = true }
-                .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            Text(stringResource(R.string.week_starts_on), color = colors.heading, fontSize = 16.sp, lineHeight = 21.sp)
-            Text(chosen?.let(formats::weekday) ?: region, color = colors.body, fontSize = 14.sp, lineHeight = 19.sp)
-        }
-        DropdownMenu(open, onDismissRequest = { open = false }, offset = DpOffset(16.dp, 0.dp)) {
-            for (day in listOf(null, DayOfWeek.MONDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)) {
-                DropdownMenuItem(
-                    text = { Text(day?.let(formats::weekday) ?: region, fontSize = 16.sp) },
-                    onClick = {
-                        open = false
-                        onChoose(day)
-                    },
-                )
-            }
-        }
-    }
+    val days = listOf(null, DayOfWeek.MONDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
+    ChoiceRow(stringResource(R.string.week_starts_on), chosen?.let(formats::weekday) ?: region, days, { it?.let(formats::weekday) ?: region }, onChoose)
+}
+
+@Composable
+private fun DefaultReminder(label: Int, chosen: Int?, allDay: Boolean, onChoose: (Int?) -> Unit) {
+    val none = stringResource(R.string.none)
+    ChoiceRow(
+        stringResource(label), chosen?.let { reminderText(it, allDay) } ?: none, listOf(null) + reminderChoices(allDay),
+        { it?.let { minutes -> reminderText(minutes, allDay) } ?: none }, onChoose,
+    )
 }

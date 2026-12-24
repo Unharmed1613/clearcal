@@ -6,6 +6,11 @@ In development, no release yet. So far:
 
 - Month, week, day and agenda
 - Every calendar set up on the phone (Google, DAVx⁵ and others), each one can be hidden
+- Create, change and delete events, also in series, with undo after deleting
+- Type "Dentist Tuesday 3 pm" and the day and time are filled in (English and German)
+- Reminders, several per event
+- A color for each calendar and event
+- Opens and creates events for other apps
 - Week numbers and a choice of the first day of the week
 - Light and dark, English and German
 

@@ -1,16 +1,21 @@
 package eu.clearcal.app.data
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.CalendarContract
+import android.provider.CalendarContract.Attendees
 import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Instances
+import android.provider.CalendarContract.Reminders
 import eu.clearcal.app.core.Occurrence
 import eu.clearcal.app.core.PhoneCalendar
+import eu.clearcal.app.core.ReminderSource
 import eu.clearcal.app.core.days
 import eu.clearcal.app.core.spanOf
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +27,8 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -31,11 +38,15 @@ interface CalendarSource {
     val changes: Flow<Unit>
     suspend fun calendars(): List<PhoneCalendar>
     suspend fun occurrences(from: LocalDate, to: LocalDate, zone: ZoneId): List<Occurrence>
+
+    /** Everything with reminders that is not over at [from] and may have become due since. null: no calendar access. */
+    suspend fun reminders(from: Instant, zone: ZoneId): List<ReminderSource>?
 }
 
 /** Reads the calendars Android holds. Without calendar access everything is empty. */
 class PhoneCalendarSource(context: Context) : CalendarSource {
-    private val resolver = context.applicationContext.contentResolver
+    private val appContext = context.applicationContext
+    private val resolver = appContext.contentResolver
 
     @OptIn(FlowPreview::class)
     override val changes: Flow<Unit> = callbackFlow {
@@ -56,13 +67,14 @@ class PhoneCalendarSource(context: Context) : CalendarSource {
         Calendars.CONTENT_URI,
         arrayOf(
             Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME, Calendars.ACCOUNT_NAME, Calendars.ACCOUNT_TYPE,
-            Calendars.CALENDAR_COLOR, Calendars.VISIBLE,
+            Calendars.CALENDAR_COLOR, Calendars.VISIBLE, Calendars.CALENDAR_ACCESS_LEVEL, Calendars.MAX_REMINDERS,
         ),
         order = "${Calendars.ACCOUNT_NAME}, ${Calendars.CALENDAR_DISPLAY_NAME}",
     ) {
         PhoneCalendar(
             id = getLong(0), name = text(1), accountName = text(2), accountType = text(3),
             color = opaque(4), visibleInSystem = getInt(5) != 0,
+            writable = getInt(6) >= Calendars.CAL_ACCESS_CONTRIBUTOR, maxReminders = getInt(7).coerceAtLeast(1),
         )
     }
 
@@ -72,18 +84,25 @@ class PhoneCalendarSource(context: Context) : CalendarSource {
         val end = to.plusDays(2).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         return query(
             Instances.CONTENT_URI.buildUpon().appendPath("$begin").appendPath("$end").build(),
-            arrayOf(
-                Instances.EVENT_ID, Instances.CALENDAR_ID, Instances.TITLE, Instances.EVENT_LOCATION,
-                Instances.DISPLAY_COLOR, Instances.CALENDAR_COLOR, Instances.BEGIN, Instances.END, Instances.ALL_DAY,
-            ),
-            // The status is null for most events.
-            where = "${Instances.STATUS} IS NULL OR ${Instances.STATUS} != ${Instances.STATUS_CANCELED}",
-        ) {
-            Occurrence(
-                eventId = getLong(0), calendarId = getLong(1), title = text(2), location = text(3),
-                color = opaque(4), calendarColor = opaque(5), span = spanOf(getLong(6), getLong(7), getInt(8) != 0),
-            )
-        }.filter { val days = it.span.days(zone); days.start <= to && days.endInclusive >= from }
+            occurrenceColumns, NOT_CANCELED,
+        ) { occurrence() }.filter { val days = it.span.days(zone); days.start <= to && days.endInclusive >= from }
+    }
+
+    override suspend fun reminders(from: Instant, zone: ZoneId): List<ReminderSource>? {
+        if (appContext.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return null
+        val own = "${Reminders.METHOD} IN (${Reminders.METHOD_DEFAULT}, ${Reminders.METHOD_ALERT}) AND ${Reminders.MINUTES} >= 0"
+        val minutes = query(Reminders.CONTENT_URI, arrayOf(Reminders.EVENT_ID, Reminders.MINUTES), own) { getLong(0) to getInt(1) }
+            .groupBy({ it.first }, { it.second })
+        if (minutes.isEmpty()) return emptyList()
+        // One day more on both sides, because all-day events are stored in UTC.
+        val ahead = Duration.ofMinutes(minutes.values.maxOf { it.max() }.toLong()).coerceAtMost(Duration.ofDays(366))
+        val begin = from.minus(Duration.ofDays(1)).toEpochMilli()
+        val end = Instant.now().plus(ahead).plus(Duration.ofDays(1)).toEpochMilli()
+        return query(
+            Instances.CONTENT_URI.buildUpon().appendPath("$begin").appendPath("${maxOf(begin, end)}").build(), occurrenceColumns,
+            "($NOT_CANCELED) AND ${Instances.HAS_ALARM} = 1 AND " +
+                "(${Instances.SELF_ATTENDEE_STATUS} IS NULL OR ${Instances.SELF_ATTENDEE_STATUS} != ${Attendees.ATTENDEE_STATUS_DECLINED})",
+        ) { occurrence() }.mapNotNull { occurrence -> minutes[occurrence.eventId]?.let { ReminderSource(occurrence, it) } }
     }
 
     private suspend fun <T> query(
@@ -99,6 +118,21 @@ class PhoneCalendarSource(context: Context) : CalendarSource {
     }
 }
 
-private fun Cursor.text(column: Int): String = getString(column).orEmpty()
+private val occurrenceColumns = arrayOf(
+    Instances.EVENT_ID, Instances.CALENDAR_ID, Instances.TITLE, Instances.EVENT_LOCATION,
+    Instances.DISPLAY_COLOR, Instances.CALENDAR_COLOR, Instances.BEGIN, Instances.END, Instances.ALL_DAY,
+    Instances.ORIGINAL_ID,
+)
 
-private fun Cursor.opaque(column: Int): Int = getInt(column) or 0xFF000000.toInt()
+/** The status is null for most events. */
+private const val NOT_CANCELED = "${Instances.STATUS} IS NULL OR ${Instances.STATUS} != ${Instances.STATUS_CANCELED}"
+
+private fun Cursor.occurrence() = Occurrence(
+    eventId = getLong(0), calendarId = getLong(1), title = text(2), location = text(3),
+    color = opaque(4), calendarColor = opaque(5), span = spanOf(getLong(6), getLong(7), getInt(8) != 0),
+    seriesId = if (isNull(9)) null else getLong(9),
+)
+
+internal fun Cursor.text(column: Int): String = getString(column).orEmpty()
+
+internal fun Cursor.opaque(column: Int): Int = getInt(column) or 0xFF000000.toInt()

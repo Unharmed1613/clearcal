@@ -39,7 +39,7 @@ private class Loaded(val end: LocalDate, val days: Map<LocalDate, List<Occurrenc
 
 /** All occurrences from today on. Every key starts with the day, so that the title can follow. */
 @Composable
-fun AgendaView(viewModel: CalendarViewModel, state: LazyListState) {
+fun AgendaView(viewModel: CalendarViewModel, state: LazyListState, onOpen: (Occurrence) -> Unit) {
     val colors = LocalClearColors.current
     val now by viewModel.now.collectAsStateWithLifecycle()
     val end by viewModel.agendaEnd.collectAsStateWithLifecycle()
@@ -66,7 +66,16 @@ fun AgendaView(viewModel: CalendarViewModel, state: LazyListState) {
         }
         return
     }
-    LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = 16.dp)) {
+    val target by viewModel.target.collectAsStateWithLifecycle()
+    LaunchedEffect(loaded, target) {
+        val day = target ?: return@LaunchedEffect
+        if (day in loaded.days) state.scrollToItem(loaded.days.entries.takeWhile { it.key < day }.sumOf { 1 + it.value.size })
+        // Not loaded yet, or the change did not arrive yet.
+        else if (day > loaded.end && loaded.end < today.plusYears(AGENDA_YEARS)) return@LaunchedEffect viewModel.extendAgenda()
+        else if (day >= today && day <= loaded.end) return@LaunchedEffect
+        viewModel.targetReached()
+    }
+    LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = AddButtonSpace)) {
         for ((day, occurrences) in loaded.days) {
             stickyHeader(key = "$day") {
                 Text(
@@ -81,7 +90,7 @@ fun AgendaView(viewModel: CalendarViewModel, state: LazyListState) {
                 )
             }
             itemsIndexed(occurrences, key = { index, _ -> "$day/$index" }) { _, occurrence ->
-                OccurrenceRow(occurrence, day, now.zone)
+                OccurrenceRow(occurrence, day, now.zone, onOpen)
             }
         }
     }

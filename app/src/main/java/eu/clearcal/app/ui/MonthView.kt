@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -72,7 +73,7 @@ fun rememberWeekRule(settings: Settings): WeekRule {
 
 /** The month with a dot per calendar, and the occurrences of the selected day. */
 @Composable
-fun MonthView(viewModel: CalendarViewModel) {
+fun MonthView(viewModel: CalendarViewModel, onOpen: (Occurrence) -> Unit) {
     val settings = viewModel.settings.collectAsStateWithLifecycle().value ?: return
     val selected by viewModel.selectedDay.collectAsStateWithLifecycle()
     val now by viewModel.now.collectAsStateWithLifecycle()
@@ -88,13 +89,13 @@ fun MonthView(viewModel: CalendarViewModel) {
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     Month(viewModel, pager, rule, settings.showWeekNumbers, selected, now.today)
                 }
-                DayList(viewModel, selected, now, Modifier.weight(1f))
+                DayList(viewModel, selected, now, onOpen, Modifier.weight(1f))
             }
         } else {
             Column {
                 Month(viewModel, pager, rule, settings.showWeekNumbers, selected, now.today)
                 HorizontalDivider(Modifier.padding(top = 4.dp), color = LocalClearColors.current.tint)
-                DayList(viewModel, selected, now, Modifier.weight(1f))
+                DayList(viewModel, selected, now, onOpen, Modifier.weight(1f))
             }
         }
     }
@@ -196,11 +197,11 @@ private fun DayCell(
 }
 
 @Composable
-private fun DayList(viewModel: CalendarViewModel, day: LocalDate, now: Now, modifier: Modifier) {
+private fun DayList(viewModel: CalendarViewModel, day: LocalDate, now: Now, onOpen: (Occurrence) -> Unit, modifier: Modifier) {
     val colors = LocalClearColors.current
     val loaded by remember(day) { viewModel.days(day, day).map { day to it[day].orEmpty() } }
         .collectAsStateWithLifecycle(null)
-    LazyColumn(modifier.fillMaxSize()) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = AddButtonSpace)) {
         item {
             Text(
                 LocalFormats.current.date(day, now.today),
@@ -218,6 +219,6 @@ private fun DayList(viewModel: CalendarViewModel, day: LocalDate, now: Now, modi
                 )
             }
         }
-        items(occurrences) { OccurrenceRow(it, day, now.zone) }
+        items(occurrences) { OccurrenceRow(it, day, now.zone, onOpen) }
     }
 }

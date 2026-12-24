@@ -1,6 +1,6 @@
 # clearcal Abschnitt 2: Termine ansehen, anlegen, ändern, erinnern – Umsetzungsplan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (recommended here) or superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (recommended here) or superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Termine in clearcal ansehen, per Text oder Formular anlegen, ändern, löschen und daran erinnert werden, sodass clearcal im Alltag mit Google und DAVx⁵ nutzbar ist.
 
@@ -87,13 +87,13 @@ Sie stammen aus Claudes Wissen über Android, nicht aus einer Messung. Jede hat 
 
 **Files:** nur auf dem Zweig `nachweis-2`, der nie zusammengeführt wird; Ergebnis in `docs/adr/0010-reminders-woken-by-calendar-provider.md`
 
-- [ ] **Step 1:** Zweig `nachweis-2`: ein Empfänger im Manifest (`exported="true"`, Aktion `android.intent.action.EVENT_REMINDER`, `<data android:scheme="content" />`), der nur Uhrzeit und `CalendarContract.EXTRA_ALARM_TIME` ins Log schreibt.
-- [ ] **Step 2:** Lokalen Kalender `clearcal-test` wie in Abschnitt 1 per `content insert` mit `caller_is_syncadapter=true` anlegen (`calendar_access_level=700`, `visible=1`, `sync_events=1`). Darin Termine mit Erinnerung (`method=1`) wenige Minuten voraus.
-- [ ] **Step 3:** Viermal messen: App offen; App mit `am kill` beendet; beendet und `dumpsys deviceidle force-idle`; beendet und Kalender mit `visible=0`. Danach `dumpsys deviceidle unforce`. Der Emulator wird geteilt: vorher prüfen, dass keine andere Sitzung Tests laufen hat.
+- [x] **Step 1:** Zweig `nachweis-2`: ein Empfänger im Manifest (`exported="true"`, Aktion `android.intent.action.EVENT_REMINDER`, `<data android:scheme="content" />`), der nur Uhrzeit und `CalendarContract.EXTRA_ALARM_TIME` ins Log schreibt.
+- [x] **Step 2:** Lokalen Kalender `clearcal-test` wie in Abschnitt 1 per `content insert` mit `caller_is_syncadapter=true` anlegen (`calendar_access_level=700`, `visible=1`, `sync_events=1`). Darin Termine mit Erinnerung (`method=1`) wenige Minuten voraus.
+- [x] **Step 3:** Viermal messen: App offen; App mit `am kill` beendet; beendet und `dumpsys deviceidle force-idle`; beendet und Kalender mit `visible=0`. Danach `dumpsys deviceidle unforce`. Der Emulator wird geteilt: vorher prüfen, dass keine andere Sitzung Tests laufen hat.
   Erwartet: in den ersten drei Fällen höchstens 60 Sekunden Verspätung, im vierten kein Wecken.
-- [ ] **Step 4:** Kommt es in einem der ersten drei Fälle nicht oder später: anhalten und mit Timo über eigene Wecker entscheiden, bevor Aufgabe 8 beginnt. Die Aufgaben 2 bis 7 gehen unabhängig davon.
-- [ ] **Step 5:** Google: Sobald Timos leerer Testkalender auf `emulator-5582` sichtbar ist, dort per `content insert` **ohne** `caller_is_syncadapter` einen Termin anlegen. Er erscheint bei Google im Browser; das prüft Timo. Fehlt der Kalender noch, weiterbauen und diesen Schritt spätestens in Aufgabe 11 nachholen.
-- [ ] **Step 6:** Messwerte in ADR 0010 festhalten. Commit auf `abschnitt-2`: `Record how reminders wake clearcal`
+- [x] **Step 4:** Kommt es in einem der ersten drei Fälle nicht oder später: anhalten und mit Timo über eigene Wecker entscheiden, bevor Aufgabe 8 beginnt. Die Aufgaben 2 bis 7 gehen unabhängig davon.
+- [ ] **Step 5:** Google: Sobald Timos leerer Testkalender auf `emulator-5582` sichtbar ist, dort per `content insert` **ohne** `caller_is_syncadapter` einen Termin anlegen. Er erscheint bei Google im Browser; das prüft Timo. Fehlt der Kalender noch, weiterbauen und diesen Schritt spätestens in Aufgabe 11 nachholen. **[offen, wartet auf den bestätigten Testkalender]**
+- [x] **Step 6:** Messwerte in ADR 0010 festhalten. Commit auf `abschnitt-2`: `Record how reminders wake clearcal`
 
 ### Task 2: Terminmodell und Serien
 
@@ -138,7 +138,7 @@ fun moveSeries(first: Span, old: Span, new: Span, zone: ZoneId): Span
 val Span.beginInstant: Instant   // all-day: midnight UTC of the first day, as Android stores it
 ```
 
-- [ ] **Step 1: Tests schreiben**
+- [x] **Step 1: Tests schreiben**
 
 ```kotlin
 @Test fun `a field changed elsewhere is reported`()            // both titles differ → {TITLE}
@@ -169,9 +169,9 @@ val Span.beginInstant: Instant   // all-day: midnight UTC of the first day, as A
     // rule changed: no THIS; calendar changed: [ALL]; not a series: [ALL]
 ```
 
-- [ ] **Step 2:** `./gradlew testDebugUnitTest --tests '*EventDraftTest' --tests '*SeriesEditTest'` → FAIL
-- [ ] **Step 3:** Umsetzen. Regeln als geordnete Liste von Teilen behandeln, damit unbekannte Teile unverändert bleiben. `toRule` schreibt ohne `BYDAY` und `BYMONTHDAY`; dadurch folgt eine einfache Regel dem verschobenen Beginn. Tests → PASS
-- [ ] **Step 4:** Commit `Add event draft and series rules`
+- [x] **Step 2:** `./gradlew testDebugUnitTest --tests '*EventDraftTest' --tests '*SeriesEditTest'` → FAIL
+- [x] **Step 3:** Umsetzen. Regeln als geordnete Liste von Teilen behandeln, damit unbekannte Teile unverändert bleiben. `toRule` schreibt ohne `BYDAY` und `BYMONTHDAY`; dadurch folgt eine einfache Regel dem verschobenen Beginn. Tests → PASS
+- [x] **Step 4:** Commit `Add event draft and series rules`
 
 ### Task 3: Termin lesen und Einzelheiten zeigen
 
@@ -195,7 +195,7 @@ fun event(eventId: Long, occurrenceBegin: Instant): Flow<EventDetails?>   // rea
 // MonthView, TimeGridView, AgendaView, OccurrenceRow get  onOpen: (Occurrence) -> Unit
 ```
 
-- [ ] **Step 1: Gerätetests schreiben.** `TestCalendar` legt als Sync-Adapter einen lokalen Kalender `clearcal-test-<UUID>` an und löscht in `@After` genau diesen über seine ID. Zugriff über `GrantPermissionRule`.
+- [x] **Step 1: Gerätetests schreiben.** `TestCalendar` legt als Sync-Adapter einen lokalen Kalender `clearcal-test-<UUID>` an und löscht in `@After` genau diesen über seine ID. Zugriff über `GrantPermissionRule`.
 
 ```kotlin
 @Test fun readsEveryField()                      // title, place, text, 15:00–16:00 Berlin, reminders 10 and 60, rule null
@@ -207,15 +207,15 @@ fun event(eventId: Long, occurrenceBegin: Instant): Flow<EventDetails?>   // rea
 @Test fun missingEventOrOccurrenceIsNull()
 ```
 
-- [ ] **Step 2:** Test-Bibliotheken und `testInstrumentationRunner` eintragen, Gerätetests ausführen → FAIL
-- [ ] **Step 3:** `read` umsetzen: `Events`, `Reminders`, `Attendees` und die Instanz mit genau diesem Beginn. In `reminders` nur `METHOD_ALERT` und `METHOD_DEFAULT` mit Minuten ab 0; E-Mail-Erinnerungen fasst clearcal nie an. Beschreibbar ab `CAL_ACCESS_CONTRIBUTOR`. Tests → PASS
-- [ ] **Step 4:** Manifest `WRITE_CALENDAR`. `PermissionScreen` fragt Lesen und Schreiben zusammen, `hasAccess` verlangt beides. Text: „clearcal needs access to the calendar to show and save the events on this phone. …“ / „clearcal braucht Zugriff auf den Kalender, um die Termine auf diesem Handy zu zeigen und zu speichern. …“, der Rest bleibt.
-- [ ] **Step 5:** `MainActivity`: statt `showCalendars` ein Stapel `ArrayList<Screen>` in `rememberSaveable`; Zurück nimmt die oberste Seite weg. Der Agenda-Zustand bleibt wie bisher außerhalb.
-- [ ] **Step 6:** Antippen in Monatsliste, Stundenraster, ganztägigen Zeilen und Agenda öffnet `Screen.Event(eventId, span.beginInstant)`. Wo `clearAndSetSemantics` steht, die Klickaktion dort mit angeben, sonst fehlt sie in TalkBack.
-- [ ] **Step 7:** `EventScreen`: Titel, Datum und Zeit, Wiederholung, Ort, Beschreibung, Kalender mit Farbe, Erinnerungen; leere Angaben fehlen. Einfache Regeln als Satz („Every week until 5 January 2027“ / „Jede Woche bis 5. Januar 2027“), andere als „Repeats by a special rule“ / „Wiederholt sich nach einer besonderen Regel“ und darunter die Regel selbst. Verschwindet der Termin, schließt sich die Seite mit „This event no longer exists“ / „Diesen Termin gibt es nicht mehr“.
-- [ ] **Step 8:** Ort öffnet `geo:0,0?q=<Uri.encode(Ort)>`, ist er selbst ein Link, diesen Link. Links, Mail-Adressen und Telefonnummern der Beschreibung mit `Linkify` erkennen; Telefonnummern öffnen `ACTION_DIAL`, rufen also nie direkt an. Enthält die Beschreibung HTML (Google), als Text ohne Tags zeigen. `ActivityNotFoundException` → „No app can open this“ / „Keine App kann das öffnen“.
-- [ ] **Step 9:** Unit-Tests anpassen, `./gradlew testDebugUnitTest` → PASS. Sichtprüfung: aus allen vier Ansichten öffnen, hell und dunkel, Schrift 200 %, Drehen.
-- [ ] **Step 10:** Commit `Show event details`
+- [x] **Step 2:** Test-Bibliotheken und `testInstrumentationRunner` eintragen, Gerätetests ausführen → FAIL
+- [x] **Step 3:** `read` umsetzen: `Events`, `Reminders`, `Attendees` und die Instanz mit genau diesem Beginn. In `reminders` nur `METHOD_ALERT` und `METHOD_DEFAULT` mit Minuten ab 0; E-Mail-Erinnerungen fasst clearcal nie an. Beschreibbar ab `CAL_ACCESS_CONTRIBUTOR`. Tests → PASS
+- [x] **Step 4:** Manifest `WRITE_CALENDAR`. `PermissionScreen` fragt Lesen und Schreiben zusammen, `hasAccess` verlangt beides. Text: „clearcal needs access to the calendar to show and save the events on this phone. …“ / „clearcal braucht Zugriff auf den Kalender, um die Termine auf diesem Handy zu zeigen und zu speichern. …“, der Rest bleibt.
+- [x] **Step 5:** `MainActivity`: statt `showCalendars` ein Stapel `ArrayList<Screen>` in `rememberSaveable`; Zurück nimmt die oberste Seite weg. Der Agenda-Zustand bleibt wie bisher außerhalb.
+- [x] **Step 6:** Antippen in Monatsliste, Stundenraster, ganztägigen Zeilen und Agenda öffnet `Screen.Event(eventId, span.beginInstant)`. Wo `clearAndSetSemantics` steht, die Klickaktion dort mit angeben, sonst fehlt sie in TalkBack.
+- [x] **Step 7:** `EventScreen`: Titel, Datum und Zeit, Wiederholung, Ort, Beschreibung, Kalender mit Farbe, Erinnerungen; leere Angaben fehlen. Einfache Regeln als Satz („Every week until 5 January 2027“ / „Jede Woche bis 5. Januar 2027“), andere als „Repeats by a special rule“ / „Wiederholt sich nach einer besonderen Regel“ und darunter die Regel selbst. Verschwindet der Termin, schließt sich die Seite mit „This event no longer exists“ / „Diesen Termin gibt es nicht mehr“.
+- [x] **Step 8:** Ort öffnet `geo:0,0?q=<Uri.encode(Ort)>`, ist er selbst ein Link, diesen Link. Links, Mail-Adressen und Telefonnummern der Beschreibung mit `Linkify` erkennen; Telefonnummern öffnen `ACTION_DIAL`, rufen also nie direkt an. Enthält die Beschreibung HTML (Google), als Text ohne Tags zeigen. `ActivityNotFoundException` → „No app can open this“ / „Keine App kann das öffnen“.
+- [x] **Step 9:** Unit-Tests anpassen, `./gradlew testDebugUnitTest` → PASS. Sichtprüfung: aus allen vier Ansichten öffnen, hell und dunkel, Schrift 200 %, Drehen.
+- [x] **Step 10:** Commit `Show event details`
 
 ### Task 4: Schreiben
 
@@ -235,7 +235,7 @@ suspend fun delete(original: EventDetails, scope: SeriesScope): SaveResult
 suspend fun resetCount(original: EventDetails, changed: EventDraft?, scope: SeriesScope): Int   // changed null: deletion, always 0
 ```
 
-- [ ] **Step 1: Gerätetests schreiben.** Hilfsfunktion `rowOf(eventId)` liest alle Spalten außer `DIRTY`, `MUTATORS`, `LAST_DATE`, damit jeder Test vergleichen kann, was sich sonst geändert hat.
+- [x] **Step 1: Gerätetests schreiben.** Hilfsfunktion `rowOf(eventId)` liest alle Spalten außer `DIRTY`, `MUTATORS`, `LAST_DATE`, damit jeder Test vergleichen kann, was sich sonst geändert hat.
 
 ```kotlin
 @Test fun titleChangeTouchesOnlyTheTitle()                 // also availability, access level, e-mail reminder and guests stay
@@ -260,16 +260,16 @@ suspend fun resetCount(original: EventDetails, changed: EventDraft?, scope: Seri
 @Test fun aFailingBatchChangesNothing()
 ```
 
-- [ ] **Step 2:** Gerätetests ausführen → FAIL
-- [ ] **Step 3:** `create`, `update`, `delete` umsetzen:
+- [x] **Step 2:** Gerätetests ausführen → FAIL
+- [x] **Step 3:** `create`, `update`, `delete` umsetzen:
   - Vor jedem Schreiben `read`. `null` → `GONE`, `!writable` → `NOT_WRITABLE`, `clashingFields` nicht leer → `CHANGED_ELSEWHERE`; beim Löschen genügt dafür jede Änderung seit `original`. Geschrieben werden nur `changedFields`.
   - `THIS` auf einer Serie: Einfügen über `CONTENT_EXCEPTION_URI` mit `ORIGINAL_INSTANCE_TIME`, Länge als `DURATION`; Löschen genauso mit `STATUS_CANCELED`. Schon geänderter Termin: beim Ändern seine eigene Zeile aktualisieren, beim Löschen sie auf `STATUS_CANCELED` setzen, sonst erschiene der ursprüngliche Termin wieder.
   - `THIS_AND_FOLLOWING`: `passed` = Instanzen der Serie vor dem Schnitt + Ausnahmen mit `ORIGINAL_INSTANCE_TIME` vor dem Schnitt + `EXDATE` vor dem Schnitt. Ist `passed` 0, gilt `ALL`. Sonst in einem Batch: neue Serie mit Erinnerungen, alte Regel kürzen, Ausnahmen ab dem Schnitt löschen. Die neue Serie übernimmt auch `AVAILABILITY` und `ACCESS_LEVEL` sowie, bei gleicher Zeit, `EXDATE` ab dem Schnitt.
   - `ALL` mit neuer Zeit oder Regel: `moveSeries`, Ausnahmen löschen, `EXDATE` leeren, alles in einem Batch.
   - Anderer Kalender: erst anlegen, bei Erfolg den alten löschen.
   - `SecurityException`, `RemoteException`, `OperationApplicationException`, `IllegalArgumentException` und SQLite-Fehler → `FAILED`, nie ein Absturz.
-- [ ] **Step 4:** Gerätetests → PASS, alle
-- [ ] **Step 5:** Commit `Create, change and delete events`
+- [x] **Step 4:** Gerätetests → PASS, alle
+- [x] **Step 5:** Commit `Create, change and delete events`
 
 ### Task 5: Texterkennung
 
@@ -288,7 +288,7 @@ fun parseQuickEntry(
 ): QuickEntry
 ```
 
-- [ ] **Step 1: Tests schreiben**, ein Test je Zeile. Jetzt = Dienstag, 22.12.2026, 14:00, gewählt = heute, Wochenbeginn Montag, beide Sprachen:
+- [x] **Step 1: Tests schreiben**, ein Test je Zeile. Jetzt = Dienstag, 22.12.2026, 14:00, gewählt = heute, Wochenbeginn Montag, beide Sprachen:
 
 | Eingabe | Titel | Ergebnis |
 | --- | --- | --- |
@@ -313,14 +313,14 @@ fun parseQuickEntry(
 
 Nichts erkannt, Titel unverändert: „Raum 15 putzen“, „Guten Morgen Runde“, „Version 3.2 testen“, „Kapitel 31.2. lesen“, „25 Uhr“, „May call“, „Sonntagsbrunch“. Mit nur `ENGLISH` bleibt „Zahnarzt Dienstag“ ganz Titel. Dazu `marks cover exactly the recognized text` und `now at 23:30 on New Year's Eve, "9 Uhr" is 1 January`.
 
-- [ ] **Step 2:** Test ausführen → FAIL
-- [ ] **Step 3:** Umsetzen, eigene Regeln je Sprache wie in cleartasks ADR 0003 beschrieben (dort gibt es noch keinen Code zum Ansehen):
+- [x] **Step 2:** Test ausführen → FAIL
+- [x] **Step 3:** Umsetzen, eigene Regeln je Sprache wie in cleartasks ADR 0003 beschrieben (dort gibt es noch keinen Code zum Ansehen):
   - Nur ganze Wörter, Groß-/Kleinschreibung egal. Füllwörter davor (am, um, von, ab, on, at, from) gehören zur Markierung. Wochentage nur ausgeschrieben, denn „Do“, „Sun“ und „Fr“ sind zu oft etwas anderes.
   - Uhrzeit nur mit „Uhr“, Doppelpunkt, am/pm oder nach „um“. Nummerndatum nur mit Punkt nach dem Monat; „2/3“ wird nicht erkannt, weil es je nach Land etwas anderes heißt.
   - „morgen“ nicht nach „guten“, „am“ oder „heute“. Ein vergangenes Datum ohne Jahr meint das nächste Jahr. Mehrere Daten oder Uhrzeiten: Die erste gilt, der Rest bleibt Titel.
   - Ohne Ende 1 Stunde.
-- [ ] **Step 4:** Test → PASS
-- [ ] **Step 5:** Commit `Read date and time from the title line`
+- [x] **Step 4:** Test → PASS
+- [x] **Step 5:** Commit `Read date and time from the title line`
 
 ### Task 6: Formular und Plus-Knopf
 
@@ -353,7 +353,7 @@ class EventFormViewModel(start: FormStart, events: EventStore, source: CalendarS
 sealed interface FormStep { Editing; AskScope(scopes, resets: Map<SeriesScope, Int>); AskOverwrite; Gone; Failed; Done(day: LocalDate) }
 ```
 
-- [ ] **Step 1: Tests schreiben**
+- [x] **Step 1: Tests schreiben**
 
 ```kotlin
 // EventFormTest
@@ -379,18 +379,18 @@ sealed interface FormStep { Editing; AskScope(scopes, resets: Map<SeriesScope, I
 @Test fun `the default calendar is kept in the device store`()
 ```
 
-- [ ] **Step 2:** `./gradlew testDebugUnitTest` → FAIL
-- [ ] **Step 3:** `data/Stores.kt` anlegen, Einstellungen, `core/EventForm.kt` und ViewModel umsetzen → PASS. Uhrzeiten zeigt das Formular in der Zeitzone des Handys; die Zone eines vorhandenen Termins bleibt gespeichert.
-- [ ] **Step 4:** `ui/EventForm.kt` als ganze Seite: oben Schließen und „Save“ / „Sichern“. Titelzeile mit Fokus und Tastatur bei neuen Terminen, Platzhalter „Dentist Tuesday 3 pm“ / „Zahnarzt Dienstag 15 Uhr“, Markierungen in `soft`, darunter je Markierung ein antippbares Feld mit × zum Aufheben, auch für TalkBack. Dann ganztägig, Beginn, Ende, Kalender, Wiederholung, Erinnerungen, Ort, Beschreibung. Unter „More“ / „Mehr“: Ende der Wiederholung und Farbe (Aufgabe 9).
-- [ ] **Step 5:** Datum und Uhrzeit mit den Dialogen von Material 3, 12/24 Stunden nach `Formats`. Erinnerungen mit Uhrzeit: 0, 5, 10, 15, 30 Minuten, 1 und 2 Stunden, 1 und 2 Tage, 1 Woche. Ganztägig, in Minuten vor Mitternacht: Vortag 18 Uhr (360), Vortag 9 Uhr (900), 2 Tage vorher 9 Uhr (2340), 1 Woche vorher 9 Uhr (9540). Am selben Tag geht nicht, weil Google keine negativen Werte kennt. Andere vorhandene Werte bleiben und werden als Text gezeigt; höchstens `maxReminders`.
-- [ ] **Step 6:** Rückfragen:
+- [x] **Step 2:** `./gradlew testDebugUnitTest` → FAIL
+- [x] **Step 3:** `data/Stores.kt` anlegen, Einstellungen, `core/EventForm.kt` und ViewModel umsetzen → PASS. Uhrzeiten zeigt das Formular in der Zeitzone des Handys; die Zone eines vorhandenen Termins bleibt gespeichert.
+- [x] **Step 4:** `ui/EventForm.kt` als ganze Seite: oben Schließen und „Save“ / „Sichern“. Titelzeile mit Fokus und Tastatur bei neuen Terminen, Platzhalter „Dentist Tuesday 3 pm“ / „Zahnarzt Dienstag 15 Uhr“, Markierungen in `soft`, darunter je Markierung ein antippbares Feld mit × zum Aufheben, auch für TalkBack. Dann ganztägig, Beginn, Ende, Kalender, Wiederholung, Erinnerungen, Ort, Beschreibung. Unter „More“ / „Mehr“: Ende der Wiederholung und Farbe (Aufgabe 9).
+- [x] **Step 5:** Datum und Uhrzeit mit den Dialogen von Material 3, 12/24 Stunden nach `Formats`. Erinnerungen mit Uhrzeit: 0, 5, 10, 15, 30 Minuten, 1 und 2 Stunden, 1 und 2 Tage, 1 Woche. Ganztägig, in Minuten vor Mitternacht: Vortag 18 Uhr (360), Vortag 9 Uhr (900), 2 Tage vorher 9 Uhr (2340), 1 Woche vorher 9 Uhr (9540). Am selben Tag geht nicht, weil Google keine negativen Werte kennt. Andere vorhandene Werte bleiben und werden als Text gezeigt; höchstens `maxReminders`.
+- [x] **Step 6:** Rückfragen:
   - Serie: „Only this event“, „This and all following“, „All events“ / „Nur dieser Termin“, „Dieser und alle folgenden“, „Alle Termine“; bei Rücksetzungen „%d events changed or deleted on their own are reset“ / „%d einzeln geänderte oder gelöschte Termine werden zurückgesetzt“ (`plurals`).
   - Anderswo geändert: „This event was changed elsewhere in the meantime.“ mit „Keep mine“ und „Discard mine“ / „Dieser Termin wurde inzwischen woanders geändert.“ mit „Meine Fassung nehmen“ und „Meine verwerfen“.
   - Verlassen mit Änderungen: „Discard changes?“ / „Änderungen verwerfen?“
-- [ ] **Step 7:** Plus-Knopf unten am Ende über der Leiste in allen Ansichten, Farbe `action`/`onAction`, Ansage „New event“ / „Neuer Termin“; die Listen bekommen unten so viel Platz, dass er nichts verdeckt. Tag: der gewählte, in der Agenda heute. Ohne beschreibbaren Kalender ein Dialog: „There is no calendar you can add events to. Add an account in the Android settings, for example Google.“ / „Es gibt keinen Kalender, in den du Termine eintragen kannst. Füge in den Android-Einstellungen ein Konto hinzu, zum Beispiel Google.“ Nach dem Sichern springt die Ansicht zum Tag des Termins.
-- [ ] **Step 8:** `EventScreen` bekommt „Edit“ / „Bearbeiten“, nur bei `writable`. `CalendarsScreen` bekommt Standardkalender und die beiden Standard-Erinnerungen, ab Werk „None“ / „Keine“.
-- [ ] **Step 9:** Sichtprüfung mit `clearcal-test`: per Text anlegen, ändern, Serie mit allen drei Möglichkeiten, Drehen mitten im Formular, `am kill` im Hintergrund und zurück, Schrift 200 %, Tastatur verdeckt kein Feld, von rechts nach links.
-- [ ] **Step 10:** Commit `Add event form with quick entry`
+- [x] **Step 7:** Plus-Knopf unten am Ende über der Leiste in allen Ansichten, Farbe `action`/`onAction`, Ansage „New event“ / „Neuer Termin“; die Listen bekommen unten so viel Platz, dass er nichts verdeckt. Tag: der gewählte, in der Agenda heute. Ohne beschreibbaren Kalender ein Dialog: „There is no calendar you can add events to. Add an account in the Android settings, for example Google.“ / „Es gibt keinen Kalender, in den du Termine eintragen kannst. Füge in den Android-Einstellungen ein Konto hinzu, zum Beispiel Google.“ Nach dem Sichern springt die Ansicht zum Tag des Termins.
+- [x] **Step 8:** `EventScreen` bekommt „Edit“ / „Bearbeiten“, nur bei `writable`. `CalendarsScreen` bekommt Standardkalender und die beiden Standard-Erinnerungen, ab Werk „None“ / „Keine“.
+- [ ] **Step 9:** Sichtprüfung mit `clearcal-test`: per Text anlegen, ändern, Serie mit allen drei Möglichkeiten, Drehen mitten im Formular, `am kill` im Hintergrund und zurück, Schrift 200 %, Tastatur verdeckt kein Feld, von rechts nach links. **[offen: Tastatur verdeckt kein Feld]**
+- [x] **Step 10:** Commit `Add event form with quick entry`
 
 ### Task 7: Löschen mit Rückgängig
 
@@ -400,7 +400,7 @@ sealed interface FormStep { Editing; AskScope(scopes, resets: Map<SeriesScope, I
 - Consumes: `EventStore.delete`, `deleteScopes`, `Occurrence.seriesId`
 - Produces: `fun delete(details: EventDetails, scope: SeriesScope)`, `fun undoDelete()`, `val undoable: StateFlow<EventDetails?>`, `val deleteFailed: StateFlow<Boolean>`
 
-- [ ] **Step 1: Tests schreiben** (virtuelle Zeit)
+- [x] **Step 1: Tests schreiben** (virtuelle Zeit)
 
 ```kotlin
 @Test fun `a deleted event disappears at once and is deleted after five seconds`()
@@ -411,10 +411,10 @@ sealed interface FormStep { Editing; AskScope(scopes, resets: Map<SeriesScope, I
 @Test fun `an event changed within the five seconds is not deleted`()   // CHANGED_ELSEWHERE from the store
 ```
 
-- [ ] **Step 2:** Test → FAIL. **Step 3:** Umsetzen in `viewModelScope`; `days` filtert ausstehende Löschungen, bis der Speicher den Termin wirklich nicht mehr liefert. Alles außer `SAVED` und `GONE` gilt als fehlgeschlagen. Tests → PASS
-- [ ] **Step 4:** Papierkorb in `EventScreen`, nur bei `writable`; Serien fragen über `SeriesDialog`. Danach zurück zur Ansicht und dort 5 Sekunden „Event deleted“ mit „Undo“ / „Termin gelöscht“ mit „Rückgängig“, für TalkBack als Live-Region, oberhalb des Plus-Knopfs.
-- [ ] **Step 5:** Emulator: löschen und zurückholen; löschen und innerhalb der 5 Sekunden `am force-stop` → Termin steht noch.
-- [ ] **Step 6:** Commit `Delete events with undo`
+- [x] **Step 2:** Test → FAIL. **Step 3:** Umsetzen in `viewModelScope`; `days` filtert ausstehende Löschungen, bis der Speicher den Termin wirklich nicht mehr liefert. Alles außer `SAVED` und `GONE` gilt als fehlgeschlagen. Tests → PASS
+- [x] **Step 4:** Papierkorb in `EventScreen`, nur bei `writable`; Serien fragen über `SeriesDialog`. Danach zurück zur Ansicht und dort 5 Sekunden „Event deleted“ mit „Undo“ / „Termin gelöscht“ mit „Rückgängig“, für TalkBack als Live-Region, oberhalb des Plus-Knopfs.
+- [x] **Step 5:** Emulator: löschen und zurückholen; löschen und innerhalb der 5 Sekunden `am force-stop` → Termin steht noch.
+- [x] **Step 6:** Commit `Delete events with undo`
 
 ### Task 8: Erinnerungen
 
@@ -435,7 +435,7 @@ interface ReminderState { suspend fun checked(): Instant?; suspend fun setChecke
 interface Notifier { fun show(occurrence: Occurrence) }
 ```
 
-- [ ] **Step 1: Tests schreiben**
+- [x] **Step 1: Tests schreiben**
 
 ```kotlin
 @Test fun `same reminder notifies once`()                          // run twice at the same time
@@ -449,16 +449,16 @@ interface Notifier { fun show(occurrence: Occurrence) }
 @Test fun `an all-day reminder uses the local midnight in New York`()   // 900 minutes, 24 Dec → 23 Dec 09:00 local
 ```
 
-- [ ] **Step 2:** `./gradlew testDebugUnitTest --tests '*Reminder*'` → FAIL
-- [ ] **Step 3:** Umsetzen, `run` hinter einem Mutex: `checked` lesen, Mitteilungen zeigen, `checked = now` schreiben. `reminders` fragt Instanzen mit `HAS_ALARM` ab `from` bis `now` plus größter vorhandener Vorlaufzeit, höchstens 366 Tage. Tests → PASS
-- [ ] **Step 4:** Empfänger mit `goAsync()` für `EVENT_REMINDER` (`<data android:scheme="content" />`) und `BOOT_COMPLETED`; außerdem `run()` in `onResume`. Er muss `exported` sein und verlässt sich deshalb auf nichts aus dem Intent. Manifest: `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`.
-- [ ] **Step 5:** Mitteilung: Kanal „Event reminders“ / „Terminerinnerungen“ mit hoher Wichtigkeit, Titel des Termins, darunter Zeit und Ort, eine je `eventId` und Beginn. Antippen öffnet den Termin (`PendingIntent` mit `FLAG_IMMUTABLE`), auf dem Sperrbildschirm gilt die Einstellung des Handys. Einfarbiges Symbol aus `ic_launcher_monochrome` ableiten.
-- [ ] **Step 6:** `POST_NOTIFICATIONS` ab Android 13 anfragen, wenn die erste Erinnerung gesetzt wird, im Formular oder als Standard. Unter den Erinnerungen im Formular ein Hinweis, wenn
+- [x] **Step 2:** `./gradlew testDebugUnitTest --tests '*Reminder*'` → FAIL
+- [x] **Step 3:** Umsetzen, `run` hinter einem Mutex: `checked` lesen, Mitteilungen zeigen, `checked = now` schreiben. `reminders` fragt Instanzen mit `HAS_ALARM` ab `from` bis `now` plus größter vorhandener Vorlaufzeit, höchstens 366 Tage. Tests → PASS
+- [x] **Step 4:** Empfänger mit `goAsync()` für `EVENT_REMINDER` (`<data android:scheme="content" />`) und `BOOT_COMPLETED`; außerdem `run()` in `onResume`. Er muss `exported` sein und verlässt sich deshalb auf nichts aus dem Intent. Manifest: `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`.
+- [x] **Step 5:** Mitteilung: Kanal „Event reminders“ / „Terminerinnerungen“ mit hoher Wichtigkeit, Titel des Termins, darunter Zeit und Ort, eine je `eventId` und Beginn. Antippen öffnet den Termin (`PendingIntent` mit `FLAG_IMMUTABLE`), auf dem Sperrbildschirm gilt die Einstellung des Handys. Einfarbiges Symbol aus `ic_launcher_monochrome` ableiten.
+- [x] **Step 6:** `POST_NOTIFICATIONS` ab Android 13 anfragen, wenn die erste Erinnerung gesetzt wird, im Formular oder als Standard. Unter den Erinnerungen im Formular ein Hinweis, wenn
   - Mitteilungen aus sind: „Notifications are off, so clearcal cannot remind you.“ / „Mitteilungen sind aus, clearcal kann dich nicht erinnern.“ mit Knopf in die Einstellungen;
   - der Kalender `visibleInSystem = false` hat: „This calendar is hidden on the phone, so Android does not remind you of its events.“ / „Dieser Kalender ist im Handy ausgeblendet, deshalb erinnert Android nicht an seine Termine.“ Entfällt, falls Aufgabe 1 anderes ergibt.
-- [ ] **Step 7:** Doppelte Erinnerungen: Ist `com.google.android.calendar` installiert (`<queries>` im Manifest), steht in `CalendarsScreen` dauerhaft und im Formular bei der ersten Erinnerung einmal: „Google Calendar may remind you too.“ / „Google Kalender erinnert vielleicht zusätzlich.“ mit Knopf zu dessen Mitteilungen (`ACTION_APP_NOTIFICATION_SETTINGS`).
-- [ ] **Step 8:** Emulator: Erinnerung bei offener App, nach `am kill`, im Doze und mit zwei Erinnerungen → je genau eine Mitteilung, höchstens 60 Sekunden zu spät. Den Neustart nur prüfen, wenn keine andere Sitzung den Emulator nutzt; sonst in Aufgabe 11 nachholen und bis dahin als offen führen.
-- [ ] **Step 9:** Commit `Remind of events`
+- [x] **Step 7:** Doppelte Erinnerungen: Ist `com.google.android.calendar` installiert (`<queries>` im Manifest), steht in `CalendarsScreen` dauerhaft und im Formular bei der ersten Erinnerung einmal: „Google Calendar may remind you too.“ / „Google Kalender erinnert vielleicht zusätzlich.“ mit Knopf zu dessen Mitteilungen (`ACTION_APP_NOTIFICATION_SETTINGS`).
+- [ ] **Step 8:** Emulator: Erinnerung bei offener App, nach `am kill`, im Doze und mit zwei Erinnerungen → je genau eine Mitteilung, höchstens 60 Sekunden zu spät. Den Neustart nur prüfen, wenn keine andere Sitzung den Emulator nutzt; sonst in Aufgabe 11 nachholen und bis dahin als offen führen. **[offen: Neustart]**
+- [x] **Step 9:** Commit `Remind of events`
 
 ### Task 9: Farben
 
@@ -467,7 +467,7 @@ interface Notifier { fun show(occurrence: Occurrence) }
 **Interfaces:**
 - Produces: `Settings.calendarColors: Map<Long, Int>` (Speicher `device`), `EventStore.eventColors(calendarId: Long): List<Int>`, `fun setCalendarColor(id: Long, color: Int?)`
 
-- [ ] **Step 1: Tests schreiben**
+- [x] **Step 1: Tests schreiben**
 
 ```kotlin
 @Test fun `an own calendar color replaces the one of the phone`()     // occurrences, dots and calendar list
@@ -478,10 +478,10 @@ interface Notifier { fun show(occurrence: Occurrence) }
 @Test fun accountColorsAreWrittenByKey()                              // rows in Colors → EVENT_COLOR_KEY set
 ```
 
-- [ ] **Step 2:** Tests → FAIL
-- [ ] **Step 3:** Umsetzen. `eventColors`: Farben des Kontos aus `Colors` (`TYPE_EVENT`), bei lokalen Kalendern die eigene Palette, sonst leer; dann fehlt die Farbe im Formular. Palette, 8 Farben: `#A4161A`, `#C2570C`, `#B08900`, `#2E7D32`, `#00796B`, `#2D628C`, `#5E4B9C`, `#8E3B6E`. Die Kalenderfarbe ändert clearcal nur bei sich, nie im Kalenderspeicher. Tests → PASS
-- [ ] **Step 4:** Farbpunkt in `CalendarsScreen` öffnet die Auswahl, dazu „Color from the phone“ / „Farbe des Handys“. Jede Farbe hat eine Ansage für TalkBack, die gewählte einen Haken.
-- [ ] **Step 5:** Commit `Choose calendar and event colors`
+- [x] **Step 2:** Tests → FAIL
+- [x] **Step 3:** Umsetzen. `eventColors`: Farben des Kontos aus `Colors` (`TYPE_EVENT`), bei lokalen Kalendern die eigene Palette, sonst leer; dann fehlt die Farbe im Formular. Palette, 8 Farben: `#A4161A`, `#C2570C`, `#B08900`, `#2E7D32`, `#00796B`, `#2D628C`, `#5E4B9C`, `#8E3B6E`. Die Kalenderfarbe ändert clearcal nur bei sich, nie im Kalenderspeicher. Tests → PASS
+- [x] **Step 4:** Farbpunkt in `CalendarsScreen` öffnet die Auswahl, dazu „Color from the phone“ / „Farbe des Handys“. Jede Farbe hat eine Ansage für TalkBack, die gewählte einen Haken.
+- [x] **Step 5:** Commit `Choose calendar and event colors`
 
 ### Task 10: Aufrufe aus anderen Apps
 
@@ -490,7 +490,7 @@ interface Notifier { fun show(occurrence: Occurrence) }
 **Interfaces:**
 - Produces: `sealed interface IntentRequest { ShowEvent(eventId, begin: Instant?); ShowDay(day); NewEvent(prefilled: EventDraft); EditEvent(eventId, begin: Instant?) }`, `fun readIntent(intent: Intent, now: Now): IntentRequest?`
 
-- [ ] **Step 1: Gerätetests schreiben**
+- [x] **Step 1: Gerätetests schreiben**
 
 ```kotlin
 @Test fun viewEventWithAndWithoutBeginTime()     // without: first occurrence from now on, else the last one
@@ -501,23 +501,23 @@ interface Notifier { fun show(occurrence: Occurrence) }
 @Test fun unknownIntentIsNull()
 ```
 
-- [ ] **Step 2:** Tests → FAIL
-- [ ] **Step 3:** Intent-Filter: `VIEW` und `EDIT` für `vnd.android.cursor.item/event`, `INSERT` und `EDIT` für `vnd.android.cursor.dir/event`, `VIEW` für `time/epoch` und für `content://com.android.calendar/time…`. `readIntent` umsetzen → PASS
-- [ ] **Step 4:** `MainActivity` legt daraus den Seitenstapel an, nur bei `savedInstanceState == null`; Zurück führt zur aufrufenden App. Ein Aufruf öffnet nur das Formular und sichert nie von selbst. Der Titel eines Aufrufs wird nicht nach Datum durchsucht. Fehlt der Kalenderzugriff, kommt erst `PermissionScreen`, danach die gewünschte Seite.
-- [ ] **Step 5:** Emulator: `am start -a android.intent.action.INSERT -t vnd.android.cursor.dir/event -n eu.clearcal.app.debug/eu.clearcal.app.MainActivity --es title Test`, ebenso `VIEW` für Termin und Zeitpunkt; dann aus clearlauncher einen Testtermin öffnen.
-- [ ] **Step 6:** Commit `Open and create events for other apps`
+- [x] **Step 2:** Tests → FAIL
+- [x] **Step 3:** Intent-Filter: `VIEW` und `EDIT` für `vnd.android.cursor.item/event`, `INSERT` und `EDIT` für `vnd.android.cursor.dir/event`, `VIEW` für `time/epoch` und für `content://com.android.calendar/time…`. `readIntent` umsetzen → PASS
+- [x] **Step 4:** `MainActivity` legt daraus den Seitenstapel an, nur bei `savedInstanceState == null`; Zurück führt zur aufrufenden App. Ein Aufruf öffnet nur das Formular und sichert nie von selbst. Der Titel eines Aufrufs wird nicht nach Datum durchsucht. Fehlt der Kalenderzugriff, kommt erst `PermissionScreen`, danach die gewünschte Seite.
+- [ ] **Step 5:** Emulator: `am start -a android.intent.action.INSERT -t vnd.android.cursor.dir/event -n eu.clearcal.app.debug/eu.clearcal.app.MainActivity --es title Test`, ebenso `VIEW` für Termin und Zeitpunkt; dann aus clearlauncher einen Testtermin öffnen. **[offen: aus clearlauncher öffnen]**
+- [x] **Step 6:** Commit `Open and create events for other apps`
 
 ### Task 11: Abnahme und Unterlagen
 
 **Files:** Modify `README.md`, `docs/superpowers/plans/2026-12-22-mvp-hauptplan.md`, `docs/superpowers/plans/2026-12-22-geburtstage.md`; im Projektordner `clearcal-changelog.md`, `clearcal-funktionen.md`, `clearcal-entscheidungen.md`, `clearcal.md`
 
-- [ ] **Step 1:** `./gradlew testDebugUnitTest lintDebug assembleRelease` und alle Gerätetests → grün, Lint ohne neue Fehler. `aapt2 dump badging` zeigt genau `READ_CALENDAR`, `WRITE_CALENDAR`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`.
-- [ ] **Step 2:** Ablauf im Emulator, Deutsch und Englisch, hell und dunkel: per Text anlegen, ändern, verschieben, löschen, Rückgängig, Serie mit allen drei Möglichkeiten, Erinnerung bei schlafendem Gerät und nach Neustart, clearlauncher öffnet einen Termin.
-- [ ] **Step 3:** Google-Testkalender: in clearcal anlegen und ändern, Timo sieht beides im Browser. Dort ändern, während das Formular offen ist → clearcal fragt. Ohne Testkalender steht in den Unterlagen „mit Google nicht geprüft“, und der Abschnitt gilt nicht als abgenommen.
-- [ ] **Step 4:** Unabhängige Prüfung des ganzen Zweigs (`superpowers:requesting-code-review`), Befunde beheben.
-- [ ] **Step 5:** Nur Kalender, deren Name mit `clearcal-test` beginnt, wieder löschen, den Google-Testkalender nie. Zweig `nachweis-2` löschen.
-- [ ] **Step 6:** Unterlagen nachführen: Stand im Hauptbauplan; im Geburtstagsplan `data/Stores.kt`, den Mitteilungskanal und die schon vorhandene Berechtigung `RECEIVE_BOOT_COMPLETED` eintragen. Commit `Document section 2`.
-- [ ] **Step 7:** `superpowers:finishing-a-development-branch`: Zusammenführen und Push erst nach Timos Ja. Danach mit Timo über den internen Test im Play Store sprechen.
+- [x] **Step 1:** `./gradlew testDebugUnitTest lintDebug assembleRelease` und alle Gerätetests → grün, Lint ohne neue Fehler. `aapt2 dump badging` zeigt genau `READ_CALENDAR`, `WRITE_CALENDAR`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`.
+- [ ] **Step 2:** Ablauf im Emulator, Deutsch und Englisch, hell und dunkel: per Text anlegen, ändern, verschieben, löschen, Rückgängig, Serie mit allen drei Möglichkeiten, Erinnerung bei schlafendem Gerät und nach Neustart, clearlauncher öffnet einen Termin. **[offen: Neustart, clearlauncher]**
+- [ ] **Step 3:** Google-Testkalender: in clearcal anlegen und ändern, Timo sieht beides im Browser. Dort ändern, während das Formular offen ist → clearcal fragt. Ohne Testkalender steht in den Unterlagen „mit Google nicht geprüft“, und der Abschnitt gilt nicht als abgenommen. **[offen]**
+- [x] **Step 4:** Unabhängige Prüfung des ganzen Zweigs (`superpowers:requesting-code-review`), Befunde beheben.
+- [x] **Step 5:** Nur Kalender, deren Name mit `clearcal-test` beginnt, wieder löschen, den Google-Testkalender nie. Zweig `nachweis-2` löschen.
+- [x] **Step 6:** Unterlagen nachführen: Stand im Hauptbauplan; im Geburtstagsplan `data/Stores.kt`, den Mitteilungskanal und die schon vorhandene Berechtigung `RECEIVE_BOOT_COMPLETED` eintragen. Commit `Document section 2`.
+- [ ] **Step 7:** `superpowers:finishing-a-development-branch`: Zusammenführen und Push erst nach Timos Ja. Danach mit Timo über den internen Test im Play Store sprechen. **[offen]**
 
 ## Abgleich mit Entwurf und Hauptbauplan
 

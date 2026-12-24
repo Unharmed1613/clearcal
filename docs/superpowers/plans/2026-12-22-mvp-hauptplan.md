@@ -17,7 +17,7 @@
 | Abschnitt | Danach kann man … | Einzelplan | Stand |
 | --- | --- | --- | --- |
 | 1 Ansichten | alle Termine des Handys sehen | [`abschnitt-1-ansichten`](2026-12-22-abschnitt-1-ansichten.md) | gebaut am 23.12.2026 |
-| 2 Termine | anlegen, ändern, erinnert werden: im Alltag mit Google und DAVx⁵ nutzbar | [`abschnitt-2-termine`](2026-12-23-abschnitt-2-termine.md) | Plan freigegeben am 23.12.2026, noch nicht gebaut |
+| 2 Termine | anlegen, ändern, erinnert werden: im Alltag mit Google und DAVx⁵ nutzbar | [`abschnitt-2-termine`](2026-12-23-abschnitt-2-termine.md) | gebaut am 23.12.2026, mit Google nicht geprüft und deshalb noch nicht abgenommen |
 | 3 Eigene Kalender | ohne Konto arbeiten, Feiertage und Geburtstage sehen, sichern | [`abschnitt-3-eigene-kalender`](2026-12-23-abschnitt-3-eigene-kalender.md), danach Geburtstage: [`geburtstage`](2026-12-22-geburtstage.md) | Plan freigegeben am 24.12.2026, noch nicht gebaut; Geburtstage freigegeben |
 | 4 CalDAV-Sync | das Hetzner-Postfach direkt verbinden | entsteht vor dem Bau | hier festgelegt |
 | 5 Abschluss | suchen, Widget nutzen, geführt starten | entsteht vor dem Bau | hier festgelegt |
@@ -75,9 +75,11 @@ Vollständig im Einzelplan, 11 Aufgaben. Liefert, worauf alles Weitere baut: `Oc
 
 ## Abschnitt 2: Termine ansehen, anlegen, ändern, erinnern
 
+> Gebaut nach dem [Einzelplan](2026-12-23-abschnitt-2-termine.md). Wo die Schnittstellen unten davon abweichen, gilt der Code. Offen ist nur der Nachweis mit Google.
+
 **Zuerst nachweisen:**
 
-- [ ] Ein Empfänger für `CalendarContract.ACTION_EVENT_REMINDER` wird auch bei beendeter App und mit `dumpsys deviceidle force-idle` geweckt; Verspätung messen. Kommt er nicht oder mehr als eine Minute zu spät, mit Timo über eigene Wecker entscheiden, bevor 2.6 gebaut wird.
+- [x] Ein Empfänger für `CalendarContract.ACTION_EVENT_REMINDER` wird auch bei beendeter App und mit `dumpsys deviceidle force-idle` geweckt; Verspätung messen. Kommt er nicht oder mehr als eine Minute zu spät, mit Timo über eigene Wecker entscheiden, bevor 2.6 gebaut wird.
 - [ ] Ein in clearcal angelegter Termin kommt bei Google im Browser an. Dafür braucht es einen eigenen, leeren Google-Testkalender von Timo.
 
 ### 2.1 Termin lesen und Detailansicht
@@ -92,9 +94,9 @@ data class EventDetails(val eventId: Long, val occurrenceBegin: Instant, val dra
 interface EventStore { suspend fun read(eventId: Long, occurrenceBegin: Instant): EventDetails? }
 ```
 
-- [ ] Antippen in allen Ansichten öffnet die Einzelheiten: Titel, Zeit, Wiederholung als Text, Ort, Beschreibung, Kalender, Erinnerungen.
-- [ ] Ort öffnet die Karten-App (`geo:0,0?q=…`), Links und Telefonnummern in der Beschreibung sind antippbar. Ohne passende App ein Hinweis, kein Absturz.
-- [ ] Ohne Schreibrecht fehlen Bearbeiten und Löschen.
+- [x] Antippen in allen Ansichten öffnet die Einzelheiten: Titel, Zeit, Wiederholung als Text, Ort, Beschreibung, Kalender, Erinnerungen.
+- [x] Ort öffnet die Karten-App (`geo:0,0?q=…`), Links und Telefonnummern in der Beschreibung sind antippbar. Ohne passende App ein Hinweis, kein Absturz.
+- [x] Ohne Schreibrecht fehlen Bearbeiten und Löschen.
 
 ### 2.2 Schreiben, Serien und Löschen
 
@@ -109,16 +111,16 @@ suspend fun update(original: EventDetails, changed: EventDraft, scope: SeriesSco
 suspend fun delete(original: EventDetails, scope: SeriesScope): SaveResult
 ```
 
-- [ ] `update` schreibt nur geänderte Felder und liest den Termin direkt davor neu. Wurde dasselbe Feld anderswo geändert, kommt `CHANGED_ELSEWHERE`, und das Formular fragt.
-- [ ] Serien mit `DURATION` statt `DTEND`, ganztägig in UTC, einzelne Ausnahmen über `Events.CONTENT_EXCEPTION_URI`.
-- [ ] „Dieser und alle folgenden“: Die alte Serie endet mit `UNTIL` vor dem Schnitt, ab dort entsteht eine neue. Bei `COUNT` wird der Rest richtig aufgeteilt. Gehen dabei später einzeln geänderte Termine verloren, nennt die Rückfrage ihre Zahl.
-- [ ] Beim Wechsel in einen anderen Kalender erst anlegen, dann den alten löschen, nie umgekehrt.
+- [x] `update` schreibt nur geänderte Felder und liest den Termin direkt davor neu. Wurde dasselbe Feld anderswo geändert, kommt `CHANGED_ELSEWHERE`, und das Formular fragt.
+- [x] Serien mit `DURATION` statt `DTEND`, ganztägig in UTC, einzelne Ausnahmen über `Events.CONTENT_EXCEPTION_URI`.
+- [x] „Dieser und alle folgenden“: Die alte Serie endet mit `UNTIL` vor dem Schnitt, ab dort entsteht eine neue. Bei `COUNT` wird der Rest richtig aufgeteilt. Gehen dabei später einzeln geänderte Termine verloren, nennt die Rückfrage ihre Zahl.
+- [x] Beim Wechsel in einen anderen Kalender erst anlegen, dann den alten löschen, nie umgekehrt.
 
 Tests: `past occurrences stay after a split`, `split keeps the total count`, `split on the first occurrence changes the whole series`, `weekly series keeps its local time across the clock change`, `moving one occurrence leaves the others`, `a field changed elsewhere is reported`, `an unknown rule survives a title change`, `all-day event stays on its day in New York`.
 
 ### 2.3 Rückgängig nach dem Löschen
 
-- [ ] Der Termin verschwindet sofort aus den Ansichten, gelöscht wird erst nach 5 Sekunden. Endet die App vorher, bleibt er stehen.
+- [x] Der Termin verschwindet sofort aus den Ansichten, gelöscht wird erst nach 5 Sekunden. Endet die App vorher, bleibt er stehen.
 
 Tests: `undo within five seconds writes nothing`, `deletes after five seconds`, `a second delete does not cancel the first`.
 
@@ -151,27 +153,27 @@ Beispiele, alle mit jetzt = Dienstag, 22.12.2026, 14:00:
 
 **Files:** Create `ui/EventForm.kt`, `ui/EventFormViewModel.kt`
 
-- [ ] Die Titelzeile liest mit; von Hand geänderte Felder überschreibt sie nicht mehr. Ohne Erkennung: gewählter Tag, nächste volle Stunde, 1 Stunde.
-- [ ] Felder: ganztägig, Beginn, Ende, Kalender, Wiederholung (täglich, wöchentlich, monatlich, jährlich, mit Ende), Erinnerungen, Ort, Beschreibung, Farbe. Seltenes liegt unter „Mehr“. Eine Wiederholung, die das Formular nicht abbilden kann, steht dort als Text und bleibt erhalten.
-- [ ] Verschiebt man den Beginn, wandert das Ende mit. Ende vor Beginn lässt sich nicht sichern.
-- [ ] Verlassen mit Änderungen fragt nach; Drehen und kurzes Wegwechseln verlieren nichts.
-- [ ] Einstellungen: Standardkalender, Standard-Erinnerung getrennt für Termine mit Uhrzeit und ganztägige, ab Werk keine. Gibt es den Standardkalender nicht mehr, gilt der erste beschreibbare.
-- [ ] Farbe je Kalender: Bei fremden Konten merkt sich nur clearcal die Farbe, bei eigenen steht sie im Kalenderspeicher. **[Vorschlag]**
+- [x] Die Titelzeile liest mit; von Hand geänderte Felder überschreibt sie nicht mehr. Ohne Erkennung: gewählter Tag, nächste volle Stunde, 1 Stunde.
+- [x] Felder: ganztägig, Beginn, Ende, Kalender, Wiederholung (täglich, wöchentlich, monatlich, jährlich, mit Ende), Erinnerungen, Ort, Beschreibung, Farbe. Seltenes liegt unter „Mehr“. Eine Wiederholung, die das Formular nicht abbilden kann, steht dort als Text und bleibt erhalten.
+- [x] Verschiebt man den Beginn, wandert das Ende mit. Ende vor Beginn lässt sich nicht sichern.
+- [x] Verlassen mit Änderungen fragt nach; Drehen und kurzes Wegwechseln verlieren nichts.
+- [x] Einstellungen: Standardkalender, Standard-Erinnerung getrennt für Termine mit Uhrzeit und ganztägige, ab Werk keine. Gibt es den Standardkalender nicht mehr, gilt der erste beschreibbare.
+- [x] Farbe je Kalender: Bei fremden Konten merkt sich nur clearcal die Farbe, bei eigenen steht sie im Kalenderspeicher. **[Vorschlag]**
 
 ### 2.6 Erinnerungen
 
 **Files:** Create `reminders/EventReminderReceiver.kt`, `core/DueReminders.kt`
 
-- [ ] Fällige Zeilen aus `CalendarContract.CalendarAlerts` lesen, eine Mitteilung je Termin, danach als gemeldet markieren. Antippen öffnet den Termin.
-- [ ] Nach Neustart und beim Öffnen Verpasstes nachholen, solange der Termin nicht vorbei ist.
-- [ ] Mitteilungen erst anfragen, wenn die erste Erinnerung gesetzt wird; ist die Erlaubnis verweigert, zeigt das Formular einen Hinweis.
-- [ ] Hinweis auf doppelte Erinnerungen, wenn Google Kalender installiert ist, mit Knopf zu dessen Mitteilungen.
+- [x] Fällige Zeilen aus `CalendarContract.CalendarAlerts` lesen, eine Mitteilung je Termin, danach als gemeldet markieren. Antippen öffnet den Termin.
+- [x] Nach Neustart und beim Öffnen Verpasstes nachholen, solange der Termin nicht vorbei ist.
+- [x] Mitteilungen erst anfragen, wenn die erste Erinnerung gesetzt wird; ist die Erlaubnis verweigert, zeigt das Formular einen Hinweis.
+- [x] Hinweis auf doppelte Erinnerungen, wenn Google Kalender installiert ist, mit Knopf zu dessen Mitteilungen.
 
 Tests: `same alert notifies once`, `missed alert after restart still comes`, `finished event does not notify`, `hidden calendar does not notify`.
 
 ### 2.7 Aufrufe aus anderen Apps
 
-- [ ] `ACTION_VIEW` für Termin und Zeitpunkt (`content://com.android.calendar/events/…`, `/time/…`), `ACTION_INSERT` und `ACTION_EDIT` mit den Feldern aus `CalendarContract`. Ein Aufruf öffnet das Formular, er sichert nie von selbst.
+- [x] `ACTION_VIEW` für Termin und Zeitpunkt (`content://com.android.calendar/events/…`, `/time/…`), `ACTION_INSERT` und `ACTION_EDIT` mit den Feldern aus `CalendarContract`. Ein Aufruf öffnet das Formular, er sichert nie von selbst.
 
 **Abnahme:** Termin per Text anlegen, ändern, verschieben, löschen, Rückgängig, je Serie alle drei Varianten; Erinnerung bei schlafendem Gerät; clearlauncher öffnet einen Termin in clearcal. Danach ist clearcal im Alltag nutzbar. **Vorschlag:** ab hier als interner Test im Play Store, damit Timo sie auf dem Handy benutzt.
 
@@ -332,8 +334,10 @@ Tests: `wrong password asks the server once only`, `pauses grow and reset after 
 - [ ] **5.2 Agenda-Widget** (Glance): nächste Termine nach Tagen, Antippen öffnet den Termin, Plus legt an. Neu gezeichnet bei Änderungen, um Mitternacht und nach Zeitzonenwechsel. Ohne Kalenderzugriff ein Hinweis statt einer leeren Fläche.
 - [ ] **5.3 Erster Start:** Auswahlseite mit drei Wegen, kombinierbar; danach Kalenderzugriff, Geburtstage mit Kontakten, Mitteilungen, Hinweis auf doppelte Erinnerungen. Jeder Schritt lässt sich überspringen, nichts wird zweimal gefragt. Ersetzt `PermissionScreen` als Einstieg.
 - [ ] **5.4 Feinschliff:** TalkBack, Schrift 200 %, von rechts nach links, Tablet und Querformat, 5.000 Termine ohne Ruckeln, Android 8.0 und die neueste Version. Übersetzungstexte auf Vollständigkeit prüfen.
+- [ ] **5.5 Leere Stelle antippen** (Timo, 24.12.2026; vor 5.4 bauen): In Woche und Tag öffnet ein Tipp auf eine freie Stelle im Stundenraster das Formular mit diesem Tag und dieser Uhrzeit. Beginn auf die halbe Stunde abgerundet, Dauer 1 Stunde. Wischen und Scrollen lösen nichts aus, ein Tipp auf einen Termin öffnet weiter den Termin. Für TalkBack bleibt der Plus-Knopf der Weg. **[Vorschlag zu den Einzelheiten]**
+- [ ] **5.6 Zu Datum springen** (Timo, 24.12.2026; vor 5.4 bauen): Antippen des Monatsnamens oben öffnet die Datumsauswahl, in allen vier Ansichten. Danach zeigt die aktuelle Ansicht den gewählten Tag, die Agenda beginnt dort. Der Titel ist als Knopf erkennbar, auch für TalkBack. **[Vorschlag zu den Einzelheiten]**
 
-Tests: `umlauts match`, `past hits are above today`, `widget moves on at midnight`, `refused contacts are not asked again`.
+Tests: `umlauts match`, `past hits are above today`, `widget moves on at midnight`, `refused contacts are not asked again`, `tap on a free slot starts at the half hour`, `tap on an event still opens it`, `picked date is shown in every view`.
 
 ## Veröffentlichung 1.0 [Vorschlag]
 
@@ -359,7 +363,7 @@ Weiter nach der Prio-Liste in `clearcal-funktionen.md`: erst die 15 Sprachen, da
 | Teil des MVP-Entwurfs | Aufgabe |
 | --- | --- |
 | Erster Start | 5.3 |
-| Ansichten | Abschnitt 1; Suche 5.1, Plus-Knopf 2.5 |
+| Ansichten | Abschnitt 1; Suche 5.1, Plus-Knopf 2.5; nachträglich dazu (24.12.2026) 5.5 und 5.6 |
 | Termin anlegen und ändern | 2.1 bis 2.5, 2.7 |
 | Erinnerungen | 2.6 |
 | CalDAV-Sync, Konflikte, Verschlüsselung | 4.1 bis 4.8 |

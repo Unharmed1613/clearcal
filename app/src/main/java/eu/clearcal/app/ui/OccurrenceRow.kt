@@ -1,6 +1,7 @@
 package eu.clearcal.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -18,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,12 +36,12 @@ fun titleOf(occurrence: Occurrence): String = occurrence.title.ifBlank { stringR
 
 /** One occurrence in a list, with the time it has on [day]. */
 @Composable
-fun OccurrenceRow(occurrence: Occurrence, day: LocalDate, zone: ZoneId) {
+fun OccurrenceRow(occurrence: Occurrence, day: LocalDate, zone: ZoneId, onOpen: (Occurrence) -> Unit) {
     val colors = LocalClearColors.current
     val time = timeText(occurrence.span.timeOn(day, zone))
     Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 52.dp)
-            .padding(horizontal = 16.dp, vertical = 5.dp).semantics(mergeDescendants = true) {},
+        Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(occurrence) }.height(IntrinsicSize.Min).heightIn(min = 52.dp)
+            .padding(horizontal = 16.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.fillMaxHeight().width(5.dp).clip(RoundedCornerShape(3.dp)).background(Color(occurrence.color))) {}

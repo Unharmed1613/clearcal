@@ -281,7 +281,7 @@ class CalendarViewModel(source: CalendarSource, store: SettingsStore, now: () ->
 - [x] **Step 5:** `AppScreen`: oben Monat und Jahr, „Today“ / „Heute“ und ein Menü mit „Calendars“ / „Kalender“; unten vier Einträge Month, Week, Day, Agenda / Monat, Woche, Tag, Agenda mit eigenen Vektor-Icons. Start mit `lastView`, Ansichten zunächst als leere Flächen. `refresh()` bei `onResume`, zu jeder vollen Minute und bei `ACTION_TIMEZONE_CHANGED`.
 - [x] **Step 6:** `Format.kt`: Uhrzeit nach der 12/24-Stunden-Einstellung des Handys, Datum nach App-Sprache.
 - [x] **Step 7:** Im Emulator installieren und prüfen: Zugriff erlauben, ablehnen, zweimal ablehnen, bei laufender App per `adb -s emulator-5582 shell pm revoke eu.clearcal.app.debug android.permission.READ_CALENDAR` entziehen und wieder öffnen → kein Absturz (`logcat` ohne `FATAL EXCEPTION`).
-- [ ] **Step 8:** „dev clearcal“ nach der ersten Installation über den App-Drawer von clearlauncher auf den Startbildschirm legen, oben ins Raster hinter die letzte Dev-App. Vorhandene Symbole nicht verschieben, per Screenshot prüfen.
+- [x] **Step 8:** „dev clearcal“ nach der ersten Installation über den App-Drawer von clearlauncher auf den Startbildschirm legen, oben ins Raster hinter die letzte Dev-App. Vorhandene Symbole nicht verschieben, per Screenshot prüfen.
 - [x] **Step 9:** Commit `Add app frame, calendar permission and state`
 
 ### Task 7: Monat
@@ -352,4 +352,4 @@ class CalendarViewModel(source: CalendarSource, store: SettingsStore, now: () ->
 - [x] **Step 2:** Im Emulator jede Ansicht prüfen: Deutsch und Englisch, hell und dunkel, Schriftgröße 200 %, Querformat, 12-Stunden-Uhr, `America/New_York` (Testtermin am 24.12. ganztägig bleibt am 24.) und Layout von rechts nach links. Danach alles zurückstellen.
 - [x] **Step 3:** Nur den Testkalender `clearcal-test` wieder löschen, andere Kalender im Emulator nicht anfassen.
 - [x] **Step 4:** Changelog, Funktionsliste, Steckbrief und „Nächste Schritte“ nachführen; Commit `Document section 1`.
-- [ ] **Step 5:** `superpowers:finishing-a-development-branch`: Zusammenführen in `main` und Push erst nach Timos Ja.
+- [x] **Step 5:** `superpowers:finishing-a-development-branch`: Zusammenführen in `main` und Push erst nach Timos Ja.

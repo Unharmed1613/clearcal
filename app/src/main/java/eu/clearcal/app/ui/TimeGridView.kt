@@ -40,9 +40,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -79,7 +82,7 @@ private fun minutesToDp(minutes: Int): Dp = HourHeight * (minutes / 60f)
 
 /** A week ([dayCount] 7) or a single day (1) as a grid of hours. */
 @Composable
-fun TimeGridView(viewModel: CalendarViewModel, dayCount: Int) {
+fun TimeGridView(viewModel: CalendarViewModel, dayCount: Int, onOpen: (Occurrence) -> Unit) {
     val settings = viewModel.settings.collectAsStateWithLifecycle().value ?: return
     val selected by viewModel.selectedDay.collectAsStateWithLifecycle()
     val now by viewModel.now.collectAsStateWithLifecycle()
@@ -115,9 +118,9 @@ fun TimeGridView(viewModel: CalendarViewModel, dayCount: Int) {
                         }
                     }
                 }
-                AllDayRows(days, occurrences, gutter, allDayHeight, allDayOpen, onToggle = { allDayOpen = !allDayOpen })
+                AllDayRows(days, occurrences, gutter, allDayHeight, allDayOpen, onToggle = { allDayOpen = !allDayOpen }, onOpen)
                 HorizontalDivider(color = LocalClearColors.current.tint)
-                Hours(days, occurrences, now, gutter, viewModel, leads = page == pager.settledPage)
+                Hours(days, occurrences, now, gutter, viewModel, leads = page == pager.settledPage, onOpen)
             }
         }
     }
@@ -184,7 +187,7 @@ private fun DayHeader(day: LocalDate, isToday: Boolean, isWeek: Boolean, modifie
 @Composable
 private fun AllDayRows(
     days: List<LocalDate>, occurrences: Map<LocalDate, List<Occurrence>>, gutter: Dp, maxHeight: Dp, open: Boolean,
-    onToggle: () -> Unit,
+    onToggle: () -> Unit, onOpen: (Occurrence) -> Unit,
 ) {
     val colors = LocalClearColors.current
     val allDay = days.map { day -> occurrences[day].orEmpty().filter { it.span is Span.AllDay } }
@@ -197,7 +200,7 @@ private fun AllDayRows(
                     Text(
                         titleOf(occurrence),
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Color(occurrence.color))
-                            .clearAndSetSemantics { contentDescription = spoken }.padding(horizontal = 4.dp, vertical = 2.dp),
+                            .opens(spoken) { onOpen(occurrence) }.padding(horizontal = 4.dp, vertical = 2.dp),
                         color = Color(textOn(occurrence.color)), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1,
                         overflow = if (days.size > 1) TextOverflow.Clip else TextOverflow.Ellipsis, softWrap = days.size == 1,
                     )
@@ -223,7 +226,7 @@ private fun AllDayRows(
 @Composable
 private fun Hours(
     days: List<LocalDate>, occurrences: Map<LocalDate, List<Occurrence>>, now: Now, gutter: Dp,
-    viewModel: CalendarViewModel, leads: Boolean,
+    viewModel: CalendarViewModel, leads: Boolean, onOpen: (Occurrence) -> Unit,
 ) {
     val colors = LocalClearColors.current
     val formats = LocalFormats.current
@@ -242,7 +245,7 @@ private fun Hours(
             }
         }
     }
-    Row(Modifier.fillMaxSize().verticalScroll(scroll).height(HourHeight * 24)) {
+    Row(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = AddButtonSpace).height(HourHeight * 24)) {
         Box(Modifier.width(gutter).fillMaxHeight().clearAndSetSemantics {}) {
             val lineHeight = 14.sp
             val half = with(LocalDensity.current) { lineHeight.toDp() } / 2
@@ -263,20 +266,22 @@ private fun Hours(
         ) {
             for (day in days) {
                 if (days.size > 1) Box(Modifier.width(1.dp).fillMaxHeight().background(colors.tint))
-                DayColumn(day, occurrences[day].orEmpty(), now, isWeek = days.size > 1, Modifier.weight(1f))
+                DayColumn(day, occurrences[day].orEmpty(), now, isWeek = days.size > 1, onOpen, Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-private fun DayColumn(day: LocalDate, occurrences: List<Occurrence>, now: Now, isWeek: Boolean, modifier: Modifier) {
+private fun DayColumn(
+    day: LocalDate, occurrences: List<Occurrence>, now: Now, isWeek: Boolean, onOpen: (Occurrence) -> Unit, modifier: Modifier,
+) {
     val placed = remember(day, occurrences, now.zone) { layoutDay(occurrences, day, now.zone) }
     BoxWithConstraints(modifier.fillMaxHeight()) {
         for (place in placed) {
             val width = maxWidth / place.columns
             Block(
-                place, day, now, isWeek,
+                place, day, now, isWeek, onOpen,
                 Modifier.offset(x = width * place.column, y = minutesToDp(place.startMinute))
                     .size(width, minutesToDp(place.endMinute - place.startMinute)),
             )
@@ -288,7 +293,7 @@ private fun DayColumn(day: LocalDate, occurrences: List<Occurrence>, now: Now, i
 }
 
 @Composable
-private fun Block(place: Placed, day: LocalDate, now: Now, isWeek: Boolean, modifier: Modifier) {
+private fun Block(place: Placed, day: LocalDate, now: Now, isWeek: Boolean, onOpen: (Occurrence) -> Unit, modifier: Modifier) {
     val occurrence = place.occurrence
     val time = timeText(occurrence.span.timeOn(day, now.zone))
     val spoken = spokenText(occurrence, day, time)
@@ -296,7 +301,7 @@ private fun Block(place: Placed, day: LocalDate, now: Now, isWeek: Boolean, modi
     val lineHeight = 16.sp
     Column(
         modifier.padding(end = 1.dp, bottom = 1.dp).clip(RoundedCornerShape(5.dp)).background(Color(occurrence.color))
-            .clearAndSetSemantics { contentDescription = spoken }.padding(horizontal = if (isWeek) 2.dp else 6.dp, vertical = 2.dp),
+            .opens(spoken) { onOpen(occurrence) }.padding(horizontal = if (isWeek) 2.dp else 6.dp, vertical = 2.dp),
     ) {
         val room = minutesToDp(place.endMinute - place.startMinute) - 5.dp
         val fitting = with(LocalDensity.current) { (room / lineHeight.toDp()).toInt() }
@@ -316,6 +321,16 @@ private fun Block(place: Placed, day: LocalDate, now: Now, isWeek: Boolean, modi
                 color = text, fontSize = 12.sp, lineHeight = lineHeight, maxLines = lines - 1, overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+/** Tapping opens the event. Only [spoken] is read out, so the action has to be named with it. */
+private fun Modifier.opens(spoken: String, onOpen: () -> Unit) = clickable(onClick = onOpen).clearAndSetSemantics {
+    contentDescription = spoken
+    role = Role.Button
+    onClick {
+        onOpen()
+        true
     }
 }
 

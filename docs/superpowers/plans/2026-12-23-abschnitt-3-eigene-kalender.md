@@ -12,7 +12,7 @@
 
 **Status:** freigegeben von Timo am 24.12.2026, samt der sechs Punkte unten. Noch nicht gebaut. Rahmen: `2026-12-22-mvp-hauptplan.md`, Abschnitt 3.
 
-**Voraussetzung:** Abschnitt 2 ist in `main`. Er wurde gebaut, während dieser Plan entstand. Vor Aufgabe 1 deshalb `EventDraft`, `EventDetails`, `EventStore`, `Screen`, `Settings`, `Stores.kt` und `CalendarsScreen` mit dem echten Code vergleichen und diesen Plan bei Abweichung anpassen.
+**Voraussetzung:** Abschnitt 2, seit 24.12.2026 in `main`. `EventDraft`, `EventDetails`, `EventStore`, `PhoneCalendar`, `Settings` und `Screen` wurden an diesem Tag mit dem Code verglichen und passen zu diesem Plan. `create` setzt noch keine UID, das ergänzt Aufgabe 6.
 
 **Reihenfolge:** erst dieser Plan, danach die Geburtstage (`2026-12-22-geburtstage.md`, eigener Zweig). Sie nutzen dann `OwnCalendars` und WorkManager von hier.
 

@@ -1,5 +1,6 @@
 package eu.clearcal.app.core
 
+import java.io.Serializable
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -15,9 +16,11 @@ data class PhoneCalendar(
     val accountType: String,
     val color: Int,
     val visibleInSystem: Boolean,
+    val writable: Boolean = true,
+    val maxReminders: Int = 5,
 )
 
-sealed interface Span {
+sealed interface Span : Serializable {
     /** [last] is inclusive. */
     data class AllDay(val first: LocalDate, val last: LocalDate) : Span
 
@@ -32,6 +35,8 @@ data class Occurrence(
     val color: Int,
     val calendarColor: Int,
     val span: Span,
+    /** Set for an occurrence of a series that was changed on its own. */
+    val seriesId: Long? = null,
 )
 
 /** All-day values are read in UTC, as Android stores them. An end before the begin counts as no duration. */
@@ -47,6 +52,13 @@ fun Span.days(zone: ZoneId): ClosedRange<LocalDate> = when (this) {
     is Span.AllDay -> first..last
     is Span.Timed -> daysBetween(begin, end, zone)
 }
+
+/** All-day: midnight UTC of the first day, as Android stores it. */
+val Span.beginInstant: Instant
+    get() = when (this) {
+        is Span.AllDay -> first.atStartOfDay(ZoneOffset.UTC).toInstant()
+        is Span.Timed -> begin
+    }
 
 /** An end at midnight does not touch the next day. */
 private fun daysBetween(begin: Instant, end: Instant, zone: ZoneId): ClosedRange<LocalDate> {
