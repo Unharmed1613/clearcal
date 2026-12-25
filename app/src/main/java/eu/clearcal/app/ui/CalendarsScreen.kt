@@ -46,6 +46,9 @@ import eu.clearcal.app.data.shows
 import eu.clearcal.app.ui.theme.LocalClearColors
 import java.time.DayOfWeek
 
+/** In English only. It opens in the browser, so clearcal needs no internet permission for it. */
+private const val PRIVACY_URL = "https://clearapps.eu/clearcal/privacy.html"
+
 /** Which calendars are shown, the settings of the views and the license. */
 @Composable
 fun CalendarsScreen(viewModel: CalendarViewModel, onBack: () -> Unit) {
@@ -100,6 +103,9 @@ fun CalendarsScreen(viewModel: CalendarViewModel, onBack: () -> Unit) {
             val context = LocalContext.current
             val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
             Note(stringResource(R.string.info_text, version))
+            TextButton({ context.open(PRIVACY_URL) }, Modifier.padding(horizontal = 4.dp)) {
+                Text(stringResource(R.string.privacy_policy), color = colors.mark, fontSize = 16.sp)
+            }
         }
     }
 }

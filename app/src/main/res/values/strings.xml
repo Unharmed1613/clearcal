@@ -36,6 +36,7 @@
     <string name="week_start_region">Region (%1$s)</string>
     <string name="week_numbers">Week numbers</string>
     <string name="info_text">Version %1$s\n\n© 2026 Timo Genzen. All rights reserved.\n\nThe source code is public to read and review at github.com/Unharmed1613/clearcal. Any other use of the code requires written permission.\n\nclearcal contains AndroidX and Kotlin libraries, licensed under the Apache License 2.0.\n\nNo ads, no account, no internet access.</string>
+    <string name="privacy_policy">Privacy policy</string>
     <plurals name="event_count">
         <item quantity="one">%1$d event</item>
         <item quantity="other">%1$d events</item>

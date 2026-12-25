@@ -34,6 +34,7 @@
     <string name="week_start_region">Region (%1$s)</string>
     <string name="week_numbers">Kalenderwochen</string>
     <string name="info_text">Version %1$s\n\n© 2026 Timo Genzen. Alle Rechte vorbehalten.\n\nDer Quellcode ist unter github.com/Unharmed1613/clearcal öffentlich und darf angesehen und geprüft werden. Jede andere Nutzung des Codes braucht eine schriftliche Erlaubnis.\n\nclearcal enthält Bibliotheken von AndroidX und Kotlin unter der Apache-Lizenz 2.0.\n\nKeine Werbung, kein Konto, kein Internetzugriff.</string>
+    <string name="privacy_policy">Datenschutzerklärung</string>
     <plurals name="event_count">
         <item quantity="one">%1$d Termin</item>
         <item quantity="other">%1$d Termine</item>
