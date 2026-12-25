@@ -92,7 +92,7 @@ Sie stammen aus Claudes Wissen über Android, nicht aus einer Messung. Jede hat 
 - [x] **Step 3:** Viermal messen: App offen; App mit `am kill` beendet; beendet und `dumpsys deviceidle force-idle`; beendet und Kalender mit `visible=0`. Danach `dumpsys deviceidle unforce`. Der Emulator wird geteilt: vorher prüfen, dass keine andere Sitzung Tests laufen hat.
   Erwartet: in den ersten drei Fällen höchstens 60 Sekunden Verspätung, im vierten kein Wecken.
 - [x] **Step 4:** Kommt es in einem der ersten drei Fälle nicht oder später: anhalten und mit Timo über eigene Wecker entscheiden, bevor Aufgabe 8 beginnt. Die Aufgaben 2 bis 7 gehen unabhängig davon.
-- [ ] **Step 5:** Google: Sobald Timos leerer Testkalender auf `emulator-5582` sichtbar ist, dort per `content insert` **ohne** `caller_is_syncadapter` einen Termin anlegen. Er erscheint bei Google im Browser; das prüft Timo. Fehlt der Kalender noch, weiterbauen und diesen Schritt spätestens in Aufgabe 11 nachholen. **[synchronisiert am 24.12.2026, Timos Blick in den Browser fehlt]**
+- [x] **Step 5:** Google: Sobald Timos leerer Testkalender auf `emulator-5582` sichtbar ist, dort per `content insert` **ohne** `caller_is_syncadapter` einen Termin anlegen. Er erscheint bei Google im Browser; das prüft Timo. Fehlt der Kalender noch, weiterbauen und diesen Schritt spätestens in Aufgabe 11 nachholen. **[erledigt am 25.12.2026]**
 - [x] **Step 6:** Messwerte in ADR 0010 festhalten. Commit auf `abschnitt-2`: `Record how reminders wake clearcal`
 
 ### Task 2: Terminmodell und Serien
@@ -513,7 +513,7 @@ interface Notifier { fun show(occurrence: Occurrence) }
 
 - [x] **Step 1:** `./gradlew testDebugUnitTest lintDebug assembleRelease` und alle Gerätetests → grün, Lint ohne neue Fehler. `aapt2 dump badging` zeigt genau `READ_CALENDAR`, `WRITE_CALENDAR`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`.
 - [ ] **Step 2:** Ablauf im Emulator, Deutsch und Englisch, hell und dunkel: per Text anlegen, ändern, verschieben, löschen, Rückgängig, Serie mit allen drei Möglichkeiten, Erinnerung bei schlafendem Gerät und nach Neustart, clearlauncher öffnet einen Termin. **[offen: Neustart]**
-- [ ] **Step 3:** Google-Testkalender: in clearcal anlegen und ändern, Timo sieht beides im Browser. Dort ändern, während das Formular offen ist → clearcal fragt. Ohne Testkalender steht in den Unterlagen „mit Google nicht geprüft“, und der Abschnitt gilt nicht als abgenommen. **[24.12.2026: Anlegen, Ändern und Serien mit Google synchronisiert, siehe ADR 0011; offen: Blick in den Browser und Konflikt]**
+- [x] **Step 3:** Google-Testkalender: in clearcal anlegen und ändern, Timo sieht beides im Browser. Dort ändern, während das Formular offen ist → clearcal fragt. Ohne Testkalender steht in den Unterlagen „mit Google nicht geprüft“, und der Abschnitt gilt nicht als abgenommen. **[erledigt am 25.12.2026]**
 - [x] **Step 4:** Unabhängige Prüfung des ganzen Zweigs (`superpowers:requesting-code-review`), Befunde beheben.
 - [x] **Step 5:** Nur Kalender, deren Name mit `clearcal-test` beginnt, wieder löschen, den Google-Testkalender nie. Zweig `nachweis-2` löschen.
 - [x] **Step 6:** Unterlagen nachführen: Stand im Hauptbauplan; im Geburtstagsplan `data/Stores.kt`, den Mitteilungskanal und die schon vorhandene Berechtigung `RECEIVE_BOOT_COMPLETED` eintragen. Commit `Document section 2`.
