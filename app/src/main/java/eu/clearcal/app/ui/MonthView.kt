@@ -173,7 +173,7 @@ private fun DayCell(
     ) {
         Box(
             Modifier.size(daySize())
-                .then(if (isSelected) Modifier.border(2.dp, colors.mark, CircleShape) else Modifier)
+                .then(if (isSelected) Modifier.border(2.dp, colors.action, CircleShape) else Modifier)
                 .then(if (isToday) Modifier.padding(4.dp).background(colors.action, CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
         ) {

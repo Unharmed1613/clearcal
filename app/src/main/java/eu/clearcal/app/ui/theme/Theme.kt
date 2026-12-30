@@ -1,17 +1,17 @@
 package eu.clearcal.app.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/** The shared color roles of all clear apps (clear-design.css). */
+/** The roles of [ClearLight] and [ClearDark] under the names all clear apps use. */
 data class ClearColors(
     val page: Color,
+    val bar: Color,
     val raised: Color,
     val tint: Color,
     val soft: Color,
@@ -20,37 +20,24 @@ data class ClearColors(
     val heading: Color,
     val body: Color,
     val mark: Color,
+    val outline: Color,
     val error: Color,
 )
 
-private val Light = ClearColors(
-    page = Color(0xFFEAF2F8), raised = Color(0xFFFFFFFF), tint = Color(0xFFC3D8E9), soft = Color(0xFFD5E6F5),
-    action = Color(0xFF0F304A), onAction = Color(0xFFFFFFFF), heading = Color(0xFF0F304A), body = Color(0xFF38566E),
-    mark = Color(0xFF2D628C), error = Color(0xFFA4161A),
+private fun ColorScheme.toClear() = ClearColors(
+    page = background, bar = surfaceContainer, raised = surfaceContainerHigh, tint = tertiaryContainer, soft = surfaceContainerHighest,
+    action = primary, onAction = onPrimary, heading = onSurface, body = onSurfaceVariant,
+    mark = tertiary, outline = outline, error = error,
 )
 
-private val Dark = ClearColors(
-    page = Color(0xFF00070D), raised = Color(0xFF142C3E), tint = Color(0xFF23445D), soft = Color(0xFF0B1F2E),
-    action = Color(0xFFB6CFE3), onAction = Color(0xFF00070D), heading = Color(0xFFFFFFFF), body = Color(0xFFFFFFFF),
-    mark = Color(0xFF8FB9DC), error = Color(0xFFFFB4AB),
-)
+private val Light = ClearLight.toClear()
+private val Dark = ClearDark.toClear()
 
 val LocalClearColors = staticCompositionLocalOf { Light }
 
 @Composable
 fun ClearCalTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val c = if (darkTheme) Dark else Light
-    val base = if (darkTheme) darkColorScheme() else lightColorScheme()
-    // Only menus and dialogs use Material colors.
-    val scheme = base.copy(
-        primary = c.mark, onPrimary = c.onAction, background = c.page, onBackground = c.heading,
-        surface = c.raised, onSurface = c.heading, surfaceVariant = c.soft, onSurfaceVariant = c.body,
-        surfaceContainer = c.raised, surfaceContainerHigh = c.raised, surfaceContainerHighest = c.soft,
-        primaryContainer = c.tint, onPrimaryContainer = c.heading, secondaryContainer = c.soft, onSecondaryContainer = c.heading,
-        tertiaryContainer = c.tint, onTertiaryContainer = c.heading, secondary = c.mark, outlineVariant = c.tint,
-        outline = c.mark, error = c.error,
-    )
-    CompositionLocalProvider(LocalClearColors provides c) {
-        MaterialTheme(colorScheme = scheme, content = content)
+    CompositionLocalProvider(LocalClearColors provides if (darkTheme) Dark else Light) {
+        MaterialTheme(colorScheme = if (darkTheme) ClearDark else ClearLight, content = content)
     }
 }

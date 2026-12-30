@@ -282,14 +282,14 @@ private fun TextLine(
     // Always the same one: with a new one the field starts over and loses what is typed at that moment.
     val highlight = remember(colors) {
         OutputTransformation {
-            for (mark in marked) if (mark.last < length) addStyle(SpanStyle(background = colors.soft), mark.first, mark.last + 1)
+            for (mark in marked) if (mark.last < length) addStyle(SpanStyle(background = colors.tint), mark.first, mark.last + 1)
         }
     }
     LaunchedEffect(state) { snapshotFlow { state.text.toString() }.drop(1).collect { report(it) } }
     BasicTextField(
         state, modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics { contentDescription = label },
         textStyle = TextStyle(colors.heading, size, lineHeight = size * 1.35f),
-        cursorBrush = SolidColor(colors.mark),
+        cursorBrush = SolidColor(colors.action),
         keyboardOptions = KeyboardOptions(capitalization, imeAction = if (lines > 1) ImeAction.Default else ImeAction.Done),
         lineLimits = TextFieldLineLimits.MultiLine(lines),
         outputTransformation = highlight,
@@ -429,7 +429,7 @@ private fun Reminders(form: FormState, max: Int, change: ((FormState) -> FormSta
     var open by remember { mutableStateOf(false) }
     Box {
         TextButton(onClick = { open = true }, Modifier.padding(horizontal = 4.dp)) {
-            Text(stringResource(R.string.add_reminder), color = colors.mark, fontSize = 16.sp)
+            Text(stringResource(R.string.add_reminder), color = colors.action, fontSize = 16.sp)
         }
         DropdownMenu(open, onDismissRequest = { open = false }, offset = DpOffset(16.dp, 0.dp)) {
             for (minutes in reminderChoices(form.allDay) - form.reminders.toSet()) {

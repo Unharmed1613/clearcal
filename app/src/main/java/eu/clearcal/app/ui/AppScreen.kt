@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -140,7 +141,7 @@ private fun TopBar(title: String, onToday: () -> Unit, onOpenCalendars: () -> Un
             title, Modifier.weight(1f).semantics { heading() }, color = colors.heading,
             fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
-        TextButton(onClick = onToday) { Text(stringResource(R.string.today), color = colors.mark, fontSize = 16.sp) }
+        TextButton(onClick = onToday) { Text(stringResource(R.string.today), color = colors.action, fontSize = 16.sp) }
         Box {
             var open by remember { mutableStateOf(false) }
             IconButton(onClick = { open = true }) {
@@ -162,7 +163,7 @@ private fun TopBar(title: String, onToday: () -> Unit, onOpenCalendars: () -> Un
 /** For a few seconds after an event was deleted. */
 @Composable
 private fun UndoBar(viewModel: CalendarViewModel) {
-    val colors = LocalClearColors.current
+    val colors = MaterialTheme.colorScheme
     val undoable by viewModel.undoable.collectAsStateWithLifecycle()
     val failed by viewModel.deleteFailed.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -173,13 +174,13 @@ private fun UndoBar(viewModel: CalendarViewModel) {
     }
     if (undoable == null) return
     Row(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().background(colors.action, RoundedCornerShape(12.dp)).heightIn(min = 48.dp)
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().background(colors.inverseSurface, RoundedCornerShape(12.dp)).heightIn(min = 48.dp)
             .padding(start = 16.dp, end = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(R.string.event_deleted), Modifier.weight(1f), color = colors.onAction, fontSize = 16.sp, lineHeight = 21.sp)
+        Text(stringResource(R.string.event_deleted), Modifier.weight(1f), color = colors.inverseOnSurface, fontSize = 16.sp, lineHeight = 21.sp)
         TextButton(viewModel::undoDelete) {
-            Text(stringResource(R.string.undo), color = colors.onAction, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.undo), color = colors.inversePrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -215,7 +216,7 @@ private val ViewKind.icon: Int
 private fun BottomBar(current: ViewKind, onShow: (ViewKind) -> Unit) {
     val colors = LocalClearColors.current
     Row(
-        Modifier.fillMaxWidth().background(colors.raised)
+        Modifier.fillMaxWidth().background(colors.bar)
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
             .padding(horizontal = 4.dp, vertical = 4.dp).selectableGroup(),
     ) {
@@ -223,7 +224,7 @@ private fun BottomBar(current: ViewKind, onShow: (ViewKind) -> Unit) {
             val selected = view == current
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                    .background(if (selected) colors.soft else colors.raised)
+                    .background(if (selected) colors.tint else colors.bar)
                     .selectable(selected, role = Role.Tab) { onShow(view) }
                     .heightIn(min = 48.dp).padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

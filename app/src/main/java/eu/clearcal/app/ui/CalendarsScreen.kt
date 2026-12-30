@@ -64,7 +64,7 @@ fun CalendarsScreen(viewModel: CalendarViewModel, onBack: () -> Unit) {
                 val (type, name) = account
                 Section(if (type == CalendarContract.ACCOUNT_TYPE_LOCAL) stringResource(R.string.on_this_phone) else name)
                 for (calendar in own) {
-                    SwitchRow(settings.shows(calendar), { viewModel.setCalendarShown(calendar.id, it) }) {
+                    SwitchRow(settings.shows(calendar), { viewModel.setCalendarShown(calendar.id, it) }, quiet = true) {
                         ColorButton(calendar, calendar.id in settings.calendarColors) { viewModel.setCalendarColor(calendar.id, it) }
                         Text(
                             calendar.name, Modifier.weight(1f).padding(end = 16.dp), color = colors.heading,
@@ -104,7 +104,7 @@ fun CalendarsScreen(viewModel: CalendarViewModel, onBack: () -> Unit) {
             val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
             Note(stringResource(R.string.info_text, version))
             TextButton({ context.open(PRIVACY_URL) }, Modifier.padding(horizontal = 4.dp)) {
-                Text(stringResource(R.string.privacy_policy), color = colors.mark, fontSize = 16.sp)
+                Text(stringResource(R.string.privacy_policy), color = colors.action, fontSize = 16.sp)
             }
         }
     }

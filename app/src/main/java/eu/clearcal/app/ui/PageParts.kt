@@ -73,9 +73,9 @@ fun Note(text: String) {
     )
 }
 
-/** The whole row switches. */
+/** The whole row switches. [quiet] for switches listed one below another, which would be a column of navy. */
 @Composable
-fun SwitchRow(checked: Boolean, onChange: (Boolean) -> Unit, content: @Composable RowScope.() -> Unit) {
+fun SwitchRow(checked: Boolean, onChange: (Boolean) -> Unit, quiet: Boolean = false, content: @Composable RowScope.() -> Unit) {
     val colors = LocalClearColors.current
     Row(
         Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange)
@@ -86,8 +86,9 @@ fun SwitchRow(checked: Boolean, onChange: (Boolean) -> Unit, content: @Composabl
         Switch(
             checked, onCheckedChange = null,
             colors = SwitchDefaults.colors(
-                checkedTrackColor = colors.action, checkedThumbColor = colors.onAction,
-                uncheckedTrackColor = colors.soft, uncheckedThumbColor = colors.mark, uncheckedBorderColor = colors.mark,
+                checkedTrackColor = if (quiet) colors.tint else colors.action,
+                checkedThumbColor = if (quiet) colors.heading else colors.onAction,
+                uncheckedTrackColor = colors.soft, uncheckedThumbColor = colors.outline, uncheckedBorderColor = colors.outline,
             ),
         )
     }

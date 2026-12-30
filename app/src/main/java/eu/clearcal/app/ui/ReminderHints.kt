@@ -77,7 +77,7 @@ fun Hint(text: Int, button: Int? = null, onClick: () -> Unit = {}) {
     Column(Modifier.padding(vertical = 4.dp)) {
         Text(stringResource(text), Modifier.padding(horizontal = 16.dp), color = colors.body, fontSize = 14.sp, lineHeight = 20.sp)
         if (button != null) {
-            TextButton(onClick, Modifier.padding(horizontal = 4.dp)) { Text(stringResource(button), color = colors.mark, fontSize = 16.sp) }
+            TextButton(onClick, Modifier.padding(horizontal = 4.dp)) { Text(stringResource(button), color = colors.action, fontSize = 16.sp) }
         }
     }
 }

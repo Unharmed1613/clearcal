@@ -214,7 +214,7 @@ private fun AllDayRows(
                     ) {
                         Text(
                             if (open) "−" else stringResource(R.string.more_all_day, all.size - ALL_DAY_ROWS),
-                            color = colors.mark, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            color = colors.action, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         )
                     }
                 }
@@ -260,12 +260,12 @@ private fun Hours(
             Modifier.weight(1f).fillMaxHeight().drawBehind {
                 for (hour in 1..23) {
                     val y = HourHeight.toPx() * hour
-                    drawLine(colors.tint, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                    drawLine(colors.soft, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
                 }
             },
         ) {
             for (day in days) {
-                if (days.size > 1) Box(Modifier.width(1.dp).fillMaxHeight().background(colors.tint))
+                if (days.size > 1) Box(Modifier.width(1.dp).fillMaxHeight().background(colors.soft))
                 DayColumn(day, occurrences[day].orEmpty(), now, isWeek = days.size > 1, onOpen, Modifier.weight(1f))
             }
         }

@@ -137,7 +137,7 @@ private fun Details(viewModel: CalendarViewModel, details: EventDetails) {
             Detail(R.string.description) {
                 SelectionContainer {
                     Text(
-                        withLinks(text, SpanStyle(colors.mark, textDecoration = TextDecoration.Underline)) { context.open(it) },
+                        withLinks(text, SpanStyle(colors.action, textDecoration = TextDecoration.Underline)) { context.open(it) },
                         color = colors.heading, fontSize = 16.sp, lineHeight = 23.sp,
                     )
                 }
@@ -163,7 +163,7 @@ private fun Detail(label: Int, text: String, modifier: Modifier = Modifier, isLi
     val colors = LocalClearColors.current
     Detail(label, modifier) {
         Text(
-            text, color = if (isLink) colors.mark else colors.heading, fontSize = 16.sp, lineHeight = 23.sp,
+            text, color = if (isLink) colors.action else colors.heading, fontSize = 16.sp, lineHeight = 23.sp,
             textDecoration = if (isLink) TextDecoration.Underline else null,
         )
     }
