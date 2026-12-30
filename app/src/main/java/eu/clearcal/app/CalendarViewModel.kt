@@ -180,6 +180,8 @@ class CalendarViewModel(
         _checkOffFailed.value = false
     }
 
+    fun setAssistantAccess(allowed: Boolean) = change { it.copy(assistantAccess = allowed) }
+
     fun setShowEmptyDays(show: Boolean) = change { it.copy(showEmptyDays = show) }
 
     /** Also reads again, as the permission may just have been given. */

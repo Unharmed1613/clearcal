@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 // Machine-specific settings: SDK path, where the signing key and the Play bundles live.
@@ -89,6 +90,8 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.datastore.preferences)
+    implementation(libs.appfunctions)
+    ksp(libs.appfunctions.compiler)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

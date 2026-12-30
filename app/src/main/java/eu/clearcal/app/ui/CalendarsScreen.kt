@@ -1,6 +1,8 @@
 package eu.clearcal.app.ui
 
+import android.os.Build
 import android.provider.CalendarContract
+import androidx.annotation.RequiresApi
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -22,8 +24,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -41,6 +45,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearcal.app.CalendarViewModel
 import eu.clearcal.app.R
+import eu.clearcal.app.ai.canOfferToAssistants
+import eu.clearcal.app.ai.offerToAssistants
 import eu.clearcal.app.core.PALETTE
 import eu.clearcal.app.core.PhoneCalendar
 import eu.clearcal.app.core.weekRule
@@ -100,6 +106,7 @@ fun CalendarsScreen(viewModel: CalendarViewModel, onBack: () -> Unit) {
             SwitchRow(settings.showWeekNumbers, viewModel::setShowWeekNumbers) { SwitchLabel(R.string.week_numbers) }
             SwitchRow(settings.showEmptyDays, viewModel::setShowEmptyDays) { SwitchLabel(R.string.empty_days) }
             if (viewModel.taskApp() != null) TasksSwitch(viewModel, settings.showTasks)
+            if (Build.VERSION.SDK_INT >= 36) AssistantSwitch(viewModel, settings.assistantAccess)
             val context = LocalContext.current
             val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
             Note(stringResource(R.string.info_text, version))
@@ -116,6 +123,18 @@ private fun RowScope.SwitchLabel(text: Int) {
         stringResource(text), Modifier.weight(1f).padding(end = 16.dp), color = LocalClearColors.current.heading,
         fontSize = 16.sp, lineHeight = 21.sp,
     )
+}
+
+/** The system learns it at once, so that assistants see the functions only while this is on. */
+@RequiresApi(36)
+@Composable
+private fun AssistantSwitch(viewModel: CalendarViewModel, allowed: Boolean) {
+    val context = LocalContext.current
+    val possible by produceState(false) { value = canOfferToAssistants(context) }
+    if (!possible) return
+    LaunchedEffect(allowed) { offerToAssistants(context, allowed) }
+    SwitchRow(allowed, viewModel::setAssistantAccess) { SwitchLabel(R.string.assistants) }
+    Note(stringResource(R.string.assistants_note))
 }
 
 /** Turning it on asks for the permission of the task app first. */

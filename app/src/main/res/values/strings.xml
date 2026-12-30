@@ -13,7 +13,7 @@
     <string name="calendars">Calendars</string>
     <string name="back">Back</string>
     <string name="access_title">Your calendars at a glance</string>
-    <string name="access_text">clearcal needs access to the calendar to show and save the events on this phone. It has no internet access, so nothing leaves the phone.</string>
+    <string name="access_text">clearcal needs access to the calendar to show and save the events on this phone. It has no internet access, so nothing leaves the phone unless you allow AI assistants.</string>
     <string name="access_text_settings">You can also allow calendar access in the settings under “Permissions”.</string>
     <string name="access_allow">Allow access</string>
     <string name="access_open_settings">Open settings</string>
@@ -163,4 +163,6 @@
     <string name="check_off">Check off %1$s</string>
     <string name="task">Task</string>
     <string name="due_on">Due %1$s</string>
+    <string name="assistants">Allow AI assistants</string>
+    <string name="assistants_note">An assistant on this phone can then read your events and add new ones. What it reads may leave the phone. It cannot change or delete anything.</string>
 </resources>

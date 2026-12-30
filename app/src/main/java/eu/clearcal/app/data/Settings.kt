@@ -45,6 +45,8 @@ data class Settings(
     val showEmptyDays: Boolean = false,
     /** The agenda also lists the tasks of cleartasks, if it is allowed to. */
     val showTasks: Boolean = false,
+    /** AI assistants of the phone may read and add events. */
+    val assistantAccess: Boolean = false,
 )
 
 /** Until the user chooses for the first time, the visibility stored on the phone counts. */
@@ -79,6 +81,7 @@ private val DEFAULT_CALENDAR = longPreferencesKey("default_calendar")
 private val CALENDAR_COLORS = stringSetPreferencesKey("calendar_colors")
 private val EMPTY_DAYS = booleanPreferencesKey("empty_days")
 private val TASKS = booleanPreferencesKey("tasks")
+private val ASSISTANT = booleanPreferencesKey("assistant")
 private val GOOGLE_HINT = booleanPreferencesKey("google_hint")
 private val TIMED_REMINDER = intPreferencesKey("timed_reminder")
 private val ALL_DAY_REMINDER = intPreferencesKey("all_day_reminder")
@@ -104,6 +107,8 @@ class DataStoreSettings(
             showEmptyDays = s[EMPTY_DAYS] ?: false,
             // With the permission, which belongs to this phone.
             showTasks = d[TASKS] ?: false,
+            // Never taken along to another phone without asking again.
+            assistantAccess = d[ASSISTANT] ?: false,
         )
     }.distinctUntilChanged()
 
@@ -111,10 +116,10 @@ class DataStoreSettings(
         val old = settings.first()
         val new = change(old)
         // Everything that means only this phone.
-        fun Settings.onDevice() = listOf(hiddenCalendars, defaultCalendar, googleHintSeen, calendarColors, showTasks)
+        fun Settings.onDevice() = listOf(hiddenCalendars, defaultCalendar, googleHintSeen, calendarColors, showTasks, assistantAccess)
         val movable = old.copy(
             hiddenCalendars = new.hiddenCalendars, defaultCalendar = new.defaultCalendar, googleHintSeen = new.googleHintSeen,
-            calendarColors = new.calendarColors, showTasks = new.showTasks,
+            calendarColors = new.calendarColors, showTasks = new.showTasks, assistantAccess = new.assistantAccess,
         )
         if (new != movable) {
             store.edit {
@@ -133,6 +138,7 @@ class DataStoreSettings(
                 it.put(CALENDAR_COLORS, new.calendarColors.map { (id, color) -> "$id=$color" }.toSet().ifEmpty { null })
                 it.put(GOOGLE_HINT, new.googleHintSeen.takeIf { seen -> seen })
                 it.put(TASKS, new.showTasks.takeIf { on -> on })
+                it.put(ASSISTANT, new.assistantAccess.takeIf { on -> on })
             }
         }
     }
