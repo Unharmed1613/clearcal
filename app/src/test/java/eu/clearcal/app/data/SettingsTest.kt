@@ -29,7 +29,7 @@ class SettingsTest {
     @Test fun `settings survive a round trip`() = runTest {
         val store = DataStoreSettings(store("settings"), store("device"))
         assertEquals(Settings(), store.settings.first())
-        val all = Settings(ViewKind.AGENDA, DayOfWeek.SATURDAY, showWeekNumbers = false, hiddenCalendars = setOf(3, 7), 3, 10, 900, true, mapOf(3L to -7, 7L to 9))
+        val all = Settings(ViewKind.AGENDA, DayOfWeek.SATURDAY, showWeekNumbers = false, hiddenCalendars = setOf(3, 7), 3, 10, 900, true, mapOf(3L to -7, 7L to 9), showEmptyDays = true, showTasks = true)
         store.update { all }
         assertEquals(all, store.settings.first())
     }

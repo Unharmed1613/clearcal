@@ -6,7 +6,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Tasks from cleartasks in the agenda, off until switched on; the permissions are cleartasks' own. -->
+    <uses-permission android:name="eu.cleartasks.app.permission.READ_TASKS" />
+    <uses-permission android:name="eu.cleartasks.app.permission.WRITE_TASKS" />
+
     <queries>
+        <provider android:authorities="eu.cleartasks.app.tasks" />
         <!-- To say that it may remind too. -->
         <package android:name="com.google.android.calendar" />
     </queries>

@@ -41,6 +41,10 @@ data class Settings(
     val googleHintSeen: Boolean = false,
     /** Own colors by calendar, only in clearcal. */
     val calendarColors: Map<Long, Int> = emptyMap(),
+    /** The agenda also lists days with nothing on them. */
+    val showEmptyDays: Boolean = false,
+    /** The agenda also lists the tasks of cleartasks, if it is allowed to. */
+    val showTasks: Boolean = false,
 )
 
 /** Until the user chooses for the first time, the visibility stored on the phone counts. */
@@ -73,6 +77,8 @@ private val WEEK_NUMBERS = booleanPreferencesKey("week_numbers")
 private val HIDDEN_CALENDARS = stringSetPreferencesKey("hidden_calendars")
 private val DEFAULT_CALENDAR = longPreferencesKey("default_calendar")
 private val CALENDAR_COLORS = stringSetPreferencesKey("calendar_colors")
+private val EMPTY_DAYS = booleanPreferencesKey("empty_days")
+private val TASKS = booleanPreferencesKey("tasks")
 private val GOOGLE_HINT = booleanPreferencesKey("google_hint")
 private val TIMED_REMINDER = intPreferencesKey("timed_reminder")
 private val ALL_DAY_REMINDER = intPreferencesKey("all_day_reminder")
@@ -95,6 +101,9 @@ class DataStoreSettings(
             calendarColors = d[CALENDAR_COLORS].orEmpty().mapNotNull(::readColor).toMap(),
             timedReminder = s[TIMED_REMINDER],
             allDayReminder = s[ALL_DAY_REMINDER],
+            showEmptyDays = s[EMPTY_DAYS] ?: false,
+            // With the permission, which belongs to this phone.
+            showTasks = d[TASKS] ?: false,
         )
     }.distinctUntilChanged()
 
@@ -102,10 +111,10 @@ class DataStoreSettings(
         val old = settings.first()
         val new = change(old)
         // Everything that means only this phone.
-        fun Settings.onDevice() = listOf(hiddenCalendars, defaultCalendar, googleHintSeen, calendarColors)
+        fun Settings.onDevice() = listOf(hiddenCalendars, defaultCalendar, googleHintSeen, calendarColors, showTasks)
         val movable = old.copy(
             hiddenCalendars = new.hiddenCalendars, defaultCalendar = new.defaultCalendar, googleHintSeen = new.googleHintSeen,
-            calendarColors = new.calendarColors,
+            calendarColors = new.calendarColors, showTasks = new.showTasks,
         )
         if (new != movable) {
             store.edit {
@@ -114,6 +123,7 @@ class DataStoreSettings(
                 it[WEEK_NUMBERS] = new.showWeekNumbers
                 it.put(TIMED_REMINDER, new.timedReminder)
                 it.put(ALL_DAY_REMINDER, new.allDayReminder)
+                it[EMPTY_DAYS] = new.showEmptyDays
             }
         }
         if (new.onDevice() != old.onDevice()) {
@@ -122,6 +132,7 @@ class DataStoreSettings(
                 it.put(DEFAULT_CALENDAR, new.defaultCalendar)
                 it.put(CALENDAR_COLORS, new.calendarColors.map { (id, color) -> "$id=$color" }.toSet().ifEmpty { null })
                 it.put(GOOGLE_HINT, new.googleHintSeen.takeIf { seen -> seen })
+                it.put(TASKS, new.showTasks.takeIf { on -> on })
             }
         }
     }

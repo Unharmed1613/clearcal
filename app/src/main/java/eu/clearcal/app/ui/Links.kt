@@ -65,3 +65,14 @@ fun Context.open(url: String) {
 }
 
 fun Context.toast(text: Int) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+/** For an app that may be gone or refuse. */
+fun Context.startOrToast(intent: Intent) {
+    try {
+        startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        toast(R.string.no_app)
+    } catch (_: SecurityException) {
+        toast(R.string.no_app)
+    }
+}

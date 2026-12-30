@@ -3,6 +3,7 @@ package eu.clearcal.app.data
 import eu.clearcal.app.core.Occurrence
 import eu.clearcal.app.core.PhoneCalendar
 import eu.clearcal.app.core.ReminderSource
+import eu.clearcal.app.core.Task
 import eu.clearcal.app.core.days
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +26,24 @@ class FakeSource : CalendarSource {
 
     class Changes(private val state: MutableStateFlow<Int>) : Flow<Unit> by state.map({ }) {
         fun update(change: (Int) -> Int) = state.update(change)
+    }
+}
+
+class FakeTasks : TaskSource {
+    val version = MutableStateFlow(0)
+    override val changes: Flow<Unit> = version.map { }
+    var app: String? = "eu.cleartasks.app"
+    var allowed = true
+    var tasks = emptyList<Task>()
+    var refuses = false
+    override fun app() = app
+    override fun permissions() = emptyArray<String>()
+    override fun isAllowed() = allowed
+    override suspend fun tasks(zone: ZoneId) = tasks
+    override suspend fun complete(task: Task): Boolean {
+        if (refuses) return false
+        tasks = tasks - task
+        return true
     }
 }
 

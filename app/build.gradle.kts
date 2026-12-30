@@ -54,8 +54,11 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             // Own package id, so the debug build installs next to a store version.
             applicationIdSuffix = ".debug"
+            // Where tasks may come from, the first one installed counts.
+            buildConfigField("String", "CLEARTASKS_PACKAGES", "\"eu.cleartasks.app.debug,eu.cleartasks.app\"")
         }
         release {
+            buildConfigField("String", "CLEARTASKS_PACKAGES", "\"eu.cleartasks.app\"")
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
@@ -68,7 +71,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     androidResources { generateLocaleConfig = true }
 }

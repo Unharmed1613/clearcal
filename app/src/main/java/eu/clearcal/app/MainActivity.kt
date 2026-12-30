@@ -19,6 +19,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import eu.clearcal.app.core.beginInstant
 import eu.clearcal.app.core.days
+import eu.clearcal.app.data.CleartasksSource
 import eu.clearcal.app.data.PhoneCalendarSource
 import eu.clearcal.app.data.PhoneEventStore
 import eu.clearcal.app.data.settings
@@ -55,7 +56,7 @@ class MainActivity : ComponentActivity() {
         val app = applicationContext
         viewModelFactory {
             initializer {
-                CalendarViewModel(PhoneCalendarSource(app), app.settings(), PhoneEventStore(app)) {
+                CalendarViewModel(PhoneCalendarSource(app), app.settings(), PhoneEventStore(app), taskSource = CleartasksSource(app)) {
                     Now(Instant.now(), ZoneId.systemDefault())
                 }
             }

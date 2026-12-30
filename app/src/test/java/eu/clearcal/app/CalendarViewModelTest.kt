@@ -1,7 +1,9 @@
 package eu.clearcal.app
 
 import androidx.lifecycle.ViewModelStore
+import eu.clearcal.app.core.AgendaDay
 import eu.clearcal.app.core.BERLIN
+import eu.clearcal.app.core.Task
 import eu.clearcal.app.core.EventDetails
 import eu.clearcal.app.core.Occurrence
 import eu.clearcal.app.core.PhoneCalendar
@@ -18,6 +20,7 @@ import eu.clearcal.app.core.timed
 import eu.clearcal.app.data.FakeEvents
 import eu.clearcal.app.data.FakeSource
 import eu.clearcal.app.data.FakeStore
+import eu.clearcal.app.data.FakeTasks
 import eu.clearcal.app.data.SaveResult
 import eu.clearcal.app.data.ViewKind
 import kotlinx.coroutines.CompletableDeferred
@@ -47,8 +50,9 @@ class CalendarViewModelTest {
     private val source = FakeSource()
     private val store = FakeStore()
     private val events = FakeEvents()
+    private val tasks = FakeTasks()
     private var now = Now(Instant.parse("2026-12-22T11:00:00Z"), BERLIN)
-    private val viewModel by lazy { CalendarViewModel(source, store, events, CoroutineScope(Dispatchers.Main)) { now } }
+    private val viewModel by lazy { CalendarViewModel(source, store, events, CoroutineScope(Dispatchers.Main), tasks) { now } }
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
@@ -61,6 +65,59 @@ class CalendarViewModelTest {
     }
 
     private fun calendar(id: Long, visible: Boolean = true) = PhoneCalendar(id, "Calendar $id", "me", "local", 0, visible)
+
+    private fun TestScope.agenda(to: LocalDate = day.plusDays(1)): () -> List<AgendaDay> {
+        var latest = emptyList<AgendaDay>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.agenda(day, to).collect { latest = it } }
+        return { latest }
+    }
+
+    private val task = Task(1, "Taxes", day, null, color = 0, seenDue = 0)
+
+    @Test fun `empty days show once chosen`() = runTest {
+        val agenda = agenda()
+        assertEquals(emptyList<AgendaDay>(), agenda())
+        viewModel.setShowEmptyDays(true)
+        assertEquals(listOf(day, day.plusDays(1)), agenda().map { it.day })
+    }
+
+    @Test fun `tasks show only when chosen and allowed`() = runTest {
+        tasks.tasks = listOf(task)
+        val agenda = agenda()
+        assertEquals(emptyList<AgendaDay>(), agenda())
+        viewModel.setShowTasks(true)
+        assertEquals(listOf(task), agenda().single().tasks)
+        tasks.allowed = false
+        viewModel.refresh()
+        assertEquals(emptyList<AgendaDay>(), agenda())
+    }
+
+    @Test fun `a change in the task app reloads`() = runTest {
+        viewModel.setShowTasks(true)
+        val agenda = agenda()
+        tasks.tasks = listOf(task)
+        tasks.version.value++
+        assertEquals(listOf(task), agenda().single().tasks)
+    }
+
+    @Test fun `a checked off task is gone`() = runTest {
+        tasks.tasks = listOf(task)
+        viewModel.setShowTasks(true)
+        val agenda = agenda()
+        viewModel.complete(task)
+        assertEquals(emptyList<AgendaDay>(), agenda())
+        assertEquals(false, viewModel.checkOffFailed.value)
+    }
+
+    @Test fun `a refused check off leaves the task and says so`() = runTest {
+        tasks.tasks = listOf(task)
+        tasks.refuses = true
+        viewModel.setShowTasks(true)
+        val agenda = agenda()
+        viewModel.complete(task)
+        assertEquals(listOf(task), agenda().single().tasks)
+        assertEquals(true, viewModel.checkOffFailed.value)
+    }
 
     @Test fun `hidden calendars are left out`() = runTest {
         source.calendars = listOf(calendar(1), calendar(2))

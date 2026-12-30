@@ -2,17 +2,22 @@ package eu.clearcal.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import eu.clearcal.app.core.AgendaDay
 import eu.clearcal.app.core.EventDetails
 import eu.clearcal.app.core.Occurrence
 import eu.clearcal.app.core.PhoneCalendar
 import eu.clearcal.app.core.SeriesScope
+import eu.clearcal.app.core.Task
+import eu.clearcal.app.core.agendaDays
 import eu.clearcal.app.core.groupByDay
 import eu.clearcal.app.core.isIn
 import eu.clearcal.app.data.CalendarSource
 import eu.clearcal.app.data.EventStore
+import eu.clearcal.app.data.NoTasks
 import eu.clearcal.app.data.SaveResult
 import eu.clearcal.app.data.Settings
 import eu.clearcal.app.data.SettingsStore
+import eu.clearcal.app.data.TaskSource
 import eu.clearcal.app.data.ViewKind
 import eu.clearcal.app.data.colored
 import eu.clearcal.app.data.shows
@@ -30,8 +35,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -59,6 +67,7 @@ class CalendarViewModel(
     private val events: EventStore,
     /** Outlives the view model, for what must not get lost with it. */
     private val lasting: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val taskSource: TaskSource = NoTasks,
     private val clock: () -> Now,
 ) : ViewModel() {
     /** null until loaded, so the start view does not flicker. */
@@ -112,6 +121,21 @@ class CalendarViewModel(
     private val _deleteFailed = MutableStateFlow(false)
     val deleteFailed: StateFlow<Boolean> = _deleteFailed.asStateFlow()
 
+    /** Checked off here, hidden until the task app has answered. */
+    private val checking = MutableStateFlow(emptySet<Task>())
+    private val _checkOffFailed = MutableStateFlow(false)
+    val checkOffFailed: StateFlow<Boolean> = _checkOffFailed.asStateFlow()
+
+    /** Set while tasks are wanted and may be read. */
+    private val taskReads: Flow<Pair<Int, ZoneId>?> = combine(
+        reads, _now.map { it.zone }, _settings.map { it?.showTasks == true },
+    ) { read, zone, wanted -> if (wanted && taskSource.isAllowed()) read to zone else null }.distinctUntilChanged()
+
+    private val foundTasks: Flow<List<Task>> = taskReads.flatMapLatest { read ->
+        if (read == null) flowOf(emptyList())
+        else taskSource.changes.onStart { emit(Unit) }.mapLatest { taskSource.tasks(read.second) }
+    }
+
     init {
         viewModelScope.launch { _settings.value = store.settings.first() }
         viewModelScope.launch { source.changes.collect { reads.update { it + 1 } } }
@@ -130,6 +154,38 @@ class CalendarViewModel(
             val shown = all.filter { it.calendarId !in hidden && deleted.none { (details, scope) -> it.isIn(details, scope) } }
             groupByDay(shown.map(settings::colored), from, to, zone)
         }.distinctUntilChanged()
+    }
+
+    fun agenda(from: LocalDate, to: LocalDate): Flow<List<AgendaDay>> = combine(
+        days(from, to), foundTasks, checking, settings.filterNotNull(),
+    ) { days, tasks, checking, settings -> agendaDays(days, tasks - checking, from, to, settings.showEmptyDays) }.distinctUntilChanged()
+
+    /** The app the tasks come from. null: none installed. */
+    fun taskApp(): String? = taskSource.app()
+    fun taskPermissions(): Array<String> = taskSource.permissions()
+    fun tasksAllowed(): Boolean = taskSource.isAllowed()
+
+    fun complete(task: Task) {
+        checking.update { it + task }
+        viewModelScope.launch {
+            val done = taskSource.complete(task)
+            if (!done) _checkOffFailed.value = true
+            // Read anew, so that the answer counts and not what was found before.
+            reads.update { it + 1 }
+            checking.update { it - task }
+        }
+    }
+
+    fun checkOffFailureSeen() {
+        _checkOffFailed.value = false
+    }
+
+    fun setShowEmptyDays(show: Boolean) = change { it.copy(showEmptyDays = show) }
+
+    /** Also reads again, as the permission may just have been given. */
+    fun setShowTasks(show: Boolean) {
+        change { it.copy(showTasks = show) }
+        reads.update { it + 1 }
     }
 
     /** Reads again on every provider change. null: the occurrence is gone. */

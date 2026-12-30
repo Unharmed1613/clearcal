@@ -154,4 +154,11 @@
     <string name="occurrence_gone">Dieser Termin der Serie wurde inzwischen woanders verschoben oder gelöscht. Die Serie gibt es noch.</string>
     <string name="save_as_single">Als einzelnen Termin sichern</string>
     <string name="calendar_hidden_here">Dieser Kalender ist in clearcal ausgeblendet: Du siehst den Termin hier nicht, und clearcal erinnert nicht daran.</string>
+    <string name="empty_days">Tage ohne Termine zeigen</string>
+    <string name="show_tasks">Aufgaben aus cleartasks</string>
+    <string name="tasks_denied">Erlaube clearcal in den Android-Einstellungen den Zugriff auf die Aufgaben.</string>
+    <string name="check_off_failed">Die Aufgabe konnte nicht abgehakt werden.</string>
+    <string name="check_off">%1$s abhaken</string>
+    <string name="task">Aufgabe</string>
+    <string name="due_on">Fällig %1$s</string>
 </resources>

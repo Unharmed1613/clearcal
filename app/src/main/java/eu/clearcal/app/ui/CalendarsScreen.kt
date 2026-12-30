@@ -1,10 +1,13 @@
 package eu.clearcal.app.ui
 
 import android.provider.CalendarContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -94,12 +97,9 @@ fun CalendarsScreen(viewModel: CalendarViewModel, onBack: () -> Unit) {
             }
             Section(stringResource(R.string.settings))
             WeekStart(settings.weekStart, viewModel::setWeekStart)
-            SwitchRow(settings.showWeekNumbers, viewModel::setShowWeekNumbers) {
-                Text(
-                    stringResource(R.string.week_numbers), Modifier.weight(1f).padding(end = 16.dp), color = colors.heading,
-                    fontSize = 16.sp, lineHeight = 21.sp,
-                )
-            }
+            SwitchRow(settings.showWeekNumbers, viewModel::setShowWeekNumbers) { SwitchLabel(R.string.week_numbers) }
+            SwitchRow(settings.showEmptyDays, viewModel::setShowEmptyDays) { SwitchLabel(R.string.empty_days) }
+            if (viewModel.taskApp() != null) TasksSwitch(viewModel, settings.showTasks)
             val context = LocalContext.current
             val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
             Note(stringResource(R.string.info_text, version))
@@ -108,6 +108,26 @@ fun CalendarsScreen(viewModel: CalendarViewModel, onBack: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun RowScope.SwitchLabel(text: Int) {
+    Text(
+        stringResource(text), Modifier.weight(1f).padding(end = 16.dp), color = LocalClearColors.current.heading,
+        fontSize = 16.sp, lineHeight = 21.sp,
+    )
+}
+
+/** Turning it on asks for the permission of the task app first. */
+@Composable
+private fun TasksSwitch(viewModel: CalendarViewModel, chosen: Boolean) {
+    val context = LocalContext.current
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (viewModel.tasksAllowed()) viewModel.setShowTasks(true) else context.toast(R.string.tasks_denied)
+    }
+    SwitchRow(chosen && viewModel.tasksAllowed(), { on ->
+        if (on && !viewModel.tasksAllowed()) ask.launch(viewModel.taskPermissions()) else viewModel.setShowTasks(on)
+    }) { SwitchLabel(R.string.show_tasks) }
 }
 
 /** The dot of the calendar. Its color changes in clearcal only. */

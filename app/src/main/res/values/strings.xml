@@ -156,4 +156,11 @@
     <string name="occurrence_gone">This occurrence was moved or deleted elsewhere in the meantime. Its series is still there.</string>
     <string name="save_as_single">Save as single event</string>
     <string name="calendar_hidden_here">This calendar is hidden in clearcal: you will not see the event here, and clearcal does not remind you of it.</string>
+    <string name="empty_days">Show days without events</string>
+    <string name="show_tasks">Tasks from cleartasks</string>
+    <string name="tasks_denied">Allow clearcal to access the tasks in the Android settings.</string>
+    <string name="check_off_failed">The task could not be checked off.</string>
+    <string name="check_off">Check off %1$s</string>
+    <string name="task">Task</string>
+    <string name="due_on">Due %1$s</string>
 </resources>

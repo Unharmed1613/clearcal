@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The dev version of cleartasks, only for dev clearcal. -->
+    <uses-permission android:name="eu.cleartasks.app.debug.permission.READ_TASKS" />
+    <uses-permission android:name="eu.cleartasks.app.debug.permission.WRITE_TASKS" />
+    <queries>
+        <provider android:authorities="eu.cleartasks.app.debug.tasks" />
+    </queries>
+</manifest>

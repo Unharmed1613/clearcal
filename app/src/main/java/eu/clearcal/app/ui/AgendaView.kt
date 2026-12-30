@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -28,14 +30,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearcal.app.AGENDA_YEARS
 import eu.clearcal.app.CalendarViewModel
 import eu.clearcal.app.R
+import eu.clearcal.app.core.AgendaDay
 import eu.clearcal.app.core.Occurrence
+import eu.clearcal.app.data.openTaskIntent
 import eu.clearcal.app.ui.theme.LocalClearColors
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 private const val LOAD_AHEAD = 10
 
-private class Loaded(val end: LocalDate, val days: Map<LocalDate, List<Occurrence>>)
+private class Loaded(val end: LocalDate, val days: List<AgendaDay>)
 
 /** All occurrences from today on. Every key starts with the day, so that the title can follow. */
 @Composable
@@ -44,7 +48,7 @@ fun AgendaView(viewModel: CalendarViewModel, state: LazyListState, onOpen: (Occu
     val now by viewModel.now.collectAsStateWithLifecycle()
     val end by viewModel.agendaEnd.collectAsStateWithLifecycle()
     val today = now.today
-    val current by remember(today, end) { viewModel.days(today, end).map { Loaded(end, it) } }.collectAsStateWithLifecycle(null)
+    val current by remember(today, end) { viewModel.agenda(today, end).map { Loaded(end, it) } }.collectAsStateWithLifecycle(null)
     val loaded = current ?: return
 
     // A long gap without events is loaded step by step until something comes or the end is reached.
@@ -58,6 +62,14 @@ fun AgendaView(viewModel: CalendarViewModel, state: LazyListState, onOpen: (Occu
         if (nearEnd && loaded.end == end) viewModel.extendAgenda()
     }
 
+    val context = LocalContext.current
+    val failed by viewModel.checkOffFailed.collectAsStateWithLifecycle()
+    LaunchedEffect(failed) {
+        if (!failed) return@LaunchedEffect
+        context.toast(R.string.check_off_failed)
+        viewModel.checkOffFailureSeen()
+    }
+
     if (loaded.days.isEmpty()) {
         if (loaded.end >= today.plusYears(AGENDA_YEARS)) {
             Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) {
@@ -69,14 +81,15 @@ fun AgendaView(viewModel: CalendarViewModel, state: LazyListState, onOpen: (Occu
     val target by viewModel.target.collectAsStateWithLifecycle()
     LaunchedEffect(loaded, target) {
         val day = target ?: return@LaunchedEffect
-        if (day in loaded.days) state.scrollToItem(loaded.days.entries.takeWhile { it.key < day }.sumOf { 1 + it.value.size })
+        if (loaded.days.any { it.day == day }) state.scrollToItem(loaded.days.takeWhile { it.day < day }.sumOf { it.items })
         // Not loaded yet, or the change did not arrive yet.
         else if (day > loaded.end && loaded.end < today.plusYears(AGENDA_YEARS)) return@LaunchedEffect viewModel.extendAgenda()
         else if (day >= today && day <= loaded.end) return@LaunchedEffect
         viewModel.targetReached()
     }
     LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = AddButtonSpace)) {
-        for ((day, occurrences) in loaded.days) {
+        for (entry in loaded.days) {
+            val day = entry.day
             stickyHeader(key = "$day") {
                 Text(
                     when (day) {
@@ -89,7 +102,20 @@ fun AgendaView(viewModel: CalendarViewModel, state: LazyListState, onOpen: (Occu
                     color = colors.heading, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold,
                 )
             }
-            itemsIndexed(occurrences, key = { index, _ -> "$day/$index" }) { _, occurrence ->
+            if (entry.tasks.isEmpty() && entry.occurrences.isEmpty()) {
+                item(key = "$day/empty") {
+                    Text(
+                        stringResource(R.string.no_events), Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
+                        color = colors.body, fontSize = 14.sp, lineHeight = 19.sp,
+                    )
+                }
+            }
+            items(entry.tasks, key = { "$day/task/${it.id}" }) { task ->
+                TaskRow(task, today, viewModel::complete) {
+                    viewModel.taskApp()?.let { context.startOrToast(openTaskIntent(it, task)) }
+                }
+            }
+            itemsIndexed(entry.occurrences, key = { index, _ -> "$day/$index" }) { _, occurrence ->
                 OccurrenceRow(occurrence, day, now.zone, onOpen)
             }
         }
