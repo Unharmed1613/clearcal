@@ -264,7 +264,7 @@ Der größte und riskanteste Teil. Entwickelt wird nur gegen Radicale auf dem PC
 **Files:** Create `sync/ClearcalAuthenticator.kt`, `sync/SyncAdapterService.kt`, `ui/AccountSetupScreen.kt`
 
 - [ ] Eigener Kontotyp `eu.clearcal.app` (Debug mit eigener Endung), Passwort im AccountManager, nie in Logs, Sicherung oder Fehlermeldungen.
-- [ ] Auswahl Hetzner, mailbox.org, Nextcloud, „Anderer Server“; Adresse nur bei den letzten beiden. Bei Nextcloud Hinweis auf das App-Passwort.
+- [ ] Auswahl Hetzner, mailbox.org, GMX, WEB.DE, iCloud, Telekom, Nextcloud, „Anderer Server“ (ergänzt am 31.12.2026); Adresse nur bei den letzten beiden. Hinweis auf das App-Passwort bei Nextcloud, GMX, WEB.DE, iCloud und Telekom, bei Telekom auch darauf, dass CalDAV im E-Mail-Center eingeschaltet sein muss. Adressen, Einschränkungen und offene Punkte: `04 Recherche/2026-12-31-caldav-anbieter.md` im Projektordner, vor dem Einzelplan lesen.
 - [ ] Mehrere Konten. Konto entfernen löscht seine Kalender auf dem Handy, auf dem Server nichts; das sagt die Rückfrage. Gibt es noch nicht hochgeladene Änderungen, nennt sie deren Zahl.
 
 ### 4.2 Verbindung und Verschlüsselung
@@ -278,7 +278,7 @@ Tests: `no password before the confirmation`, `redirect to http is refused`, `re
 
 ### 4.3 Kalender finden und auswählen
 
-- [ ] Hetzner mit fester Adresse, sonst `/.well-known/caldav`, dann Principal, Kalender-Ordner, Kalender. Nur Sammlungen mit VEVENT. Name, Farbe und Schreibrecht übernehmen.
+- [ ] Hetzner, GMX, WEB.DE, iCloud und Telekom mit fester Adresse, sonst `/.well-known/caldav`, dann Principal, Kalender-Ordner, Kalender. Nur Sammlungen mit VEVENT. Name, Farbe und Schreibrecht übernehmen.
 - [ ] Keine geratenen Adressen: höchstens eine Suche je Eingabe, danach eine verständliche Meldung.
 
 ### 4.4 Herunterladen
