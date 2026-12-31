@@ -28,7 +28,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,10 +54,7 @@ import eu.clearcal.app.data.shows
 import eu.clearcal.app.ui.theme.LocalClearColors
 import java.time.DayOfWeek
 
-/** In English only. It opens in the browser, so clearcal needs no internet permission for it. */
-private const val PRIVACY_URL = "https://clearapps.eu/clearcal/privacy.html"
-
-/** Which calendars are shown, the settings of the views and the license. */
+/** Which calendars are shown and the settings of the views. */
 @Composable
 fun CalendarsScreen(viewModel: CalendarViewModel, onBack: () -> Unit) {
     val colors = LocalClearColors.current
@@ -107,12 +103,6 @@ fun CalendarsScreen(viewModel: CalendarViewModel, onBack: () -> Unit) {
             SwitchRow(settings.showEmptyDays, viewModel::setShowEmptyDays) { SwitchLabel(R.string.empty_days) }
             if (viewModel.taskApp() != null) TasksSwitch(viewModel, settings.showTasks)
             if (Build.VERSION.SDK_INT >= 36) AssistantSwitch(viewModel, settings.assistantAccess)
-            val context = LocalContext.current
-            val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
-            Note(stringResource(R.string.info_text, version))
-            TextButton({ context.open(PRIVACY_URL) }, Modifier.padding(horizontal = 4.dp)) {
-                Text(stringResource(R.string.privacy_policy), color = colors.action, fontSize = 16.sp)
-            }
         }
     }
 }

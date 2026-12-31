@@ -2,7 +2,7 @@
 
 A plain calendar for Android that shows events clearly. No ads, no account, no tracking, no internet permission.
 
-In development, no release yet. So far:
+In development, in closed testing on Google Play. So far:
 
 - Month, week, day and agenda
 - Every calendar set up on the phone (Google, DAVx⁵ and others), each one can be hidden
@@ -12,7 +12,9 @@ In development, no release yet. So far:
 - A color for each calendar and event
 - Opens and creates events for other apps
 - Week numbers and a choice of the first day of the week
-- Light and dark, English and German
+- Tasks from cleartasks in the agenda, if you want
+- Lets AI assistants read and create events, only if you allow it
+- Light and dark, 17 languages
 
 Kotlin and Jetpack Compose, Android 8.0 and newer.
 

@@ -23,6 +23,8 @@ import eu.clearcal.app.data.CleartasksSource
 import eu.clearcal.app.data.PhoneCalendarSource
 import eu.clearcal.app.data.PhoneEventStore
 import eu.clearcal.app.data.settings
+import eu.clearcal.app.info.InfoScreen
+import eu.clearcal.app.info.ThisApp
 import eu.clearcal.app.reminders.checkReminders
 import eu.clearcal.app.ui.AppScreen
 import eu.clearcal.app.ui.CALENDAR_ACCESS
@@ -99,11 +101,12 @@ class MainActivity : ComponentActivity() {
                         BackHandler(enabled = pages.size > 1) { back() }
                         when (val page = pages.last()) {
                             Screen.Main -> AppScreen(
-                                viewModel, agenda, onOpenCalendars = { open(Screen.Calendars) },
+                                viewModel, agenda, onOpenCalendars = { open(Screen.Calendars) }, onOpenInfo = { open(Screen.Info) },
                                 onOpen = { open(Screen.Event(it.eventId, it.span.beginInstant)) },
                                 onAdd = { open(Screen.Form(FormStart.New(it))) },
                             )
                             Screen.Calendars -> CalendarsScreen(viewModel, onBack = ::back)
+                            Screen.Info -> InfoScreen(ThisApp, onBack = ::back)
                             is Screen.Event -> EventScreen(
                                 viewModel, page, onBack = ::back,
                                 // Undo is offered on the main page only.

@@ -14,6 +14,10 @@ sealed interface Screen : Serializable {
         private fun readResolve(): Any = Calendars
     }
 
+    data object Info : Screen {
+        private fun readResolve(): Any = Info
+    }
+
     /** [id] keeps the forms apart, each has a state of its own. */
     data class Form(val start: FormStart, val id: String = UUID.randomUUID().toString()) : Screen
 

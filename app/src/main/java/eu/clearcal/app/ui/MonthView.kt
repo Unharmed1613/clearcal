@@ -130,7 +130,7 @@ private fun Month(
                         // As high as the circle of a day, so that both numbers are on one line.
                         Box(Modifier.width(gutter).padding(top = 2.dp).height(daySize()), Alignment.CenterStart) {
                             Text(
-                                "$number", Modifier.semantics { contentDescription = spoken },
+                                formats.number(number), Modifier.semantics { contentDescription = spoken },
                                 color = colors.body, fontSize = 11.sp, maxLines = 1,
                             )
                         }
@@ -178,7 +178,7 @@ private fun DayCell(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                "${day.dayOfMonth}", fontSize = 16.sp, maxLines = 1, softWrap = false,
+                LocalFormats.current.number(day.dayOfMonth), fontSize = 16.sp, maxLines = 1, softWrap = false,
                 fontWeight = if (isToday || isSelected) FontWeight.SemiBold else FontWeight.Normal,
                 color = when {
                     isToday -> colors.onAction

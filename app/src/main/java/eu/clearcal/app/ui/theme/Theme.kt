@@ -3,10 +3,13 @@ package eu.clearcal.app.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 /** The roles of [ClearLight] and [ClearDark] under the names all clear apps use. */
 data class ClearColors(
@@ -38,6 +41,11 @@ val LocalClearColors = staticCompositionLocalOf { Light }
 @Composable
 fun ClearCalTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalClearColors provides if (darkTheme) Dark else Light) {
-        MaterialTheme(colorScheme = if (darkTheme) ClearDark else ClearLight, content = content)
+        MaterialTheme(colorScheme = if (darkTheme) ClearDark else ClearLight, typography = ClearTypography, content = content)
     }
+}
+
+/** The heading of a page looks the same on the info page as everywhere else. */
+private val ClearTypography = Typography().run {
+    copy(titleLarge = titleLarge.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold))
 }

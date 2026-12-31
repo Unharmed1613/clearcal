@@ -475,7 +475,7 @@ private fun RepetitionEnd(rule: SimpleRule, firstDay: LocalDate, onChange: (Repe
     val value = when (val end = rule.end) {
         RepeatEnd.Never -> stringResource(R.string.ends_never)
         is RepeatEnd.On -> LocalFormats.current.date(end.last)
-        is RepeatEnd.After -> "${end.count}×"
+        is RepeatEnd.After -> "${LocalFormats.current.number(end.count)}×"
     }
     ChoiceRow(stringResource(R.string.repeat_ends), value, EndKind.entries, { stringResource(it.label) }, {
         if (it == EndKind.NEVER) onChange(RepeatEnd.Never) else asks = it

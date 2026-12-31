@@ -176,7 +176,7 @@ private fun DayHeader(day: LocalDate, isToday: Boolean, isWeek: Boolean, modifie
             Alignment.Center,
         ) {
             Text(
-                "${day.dayOfMonth}", color = if (isToday) colors.onAction else colors.heading, fontSize = 16.sp,
+                formats.number(day.dayOfMonth), color = if (isToday) colors.onAction else colors.heading, fontSize = 16.sp,
                 fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, softWrap = false,
             )
         }

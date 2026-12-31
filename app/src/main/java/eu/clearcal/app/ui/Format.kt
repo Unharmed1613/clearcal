@@ -32,6 +32,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.DecimalStyle
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -44,6 +45,9 @@ class Formats(val locale: Locale, val is24Hour: Boolean, val region: Locale) {
     private val plainDate = formatter("yMMMMd")
     private val shortDate = formatter("MMMMEEEEd")
     private val mediumDate = formatter("yMMMEd")
+
+    /** In the digits of the language, as Android writes them into the other texts. */
+    fun number(number: Int): String = String.format(locale, "%d", number)
 
     fun time(time: LocalTime): String = this.time.format(time)
     fun hour(hour: Int): String = this.hour.format(LocalTime.of(hour, 0))
@@ -62,7 +66,7 @@ class Formats(val locale: Locale, val is24Hour: Boolean, val region: Locale) {
     fun weekday(day: DayOfWeek): String = day.getDisplayName(TextStyle.FULL_STANDALONE, locale)
 
     private fun formatter(skeleton: String) =
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale).withDecimalStyle(DecimalStyle.of(locale))
 }
 
 val LocalFormats = staticCompositionLocalOf<Formats> { error("No formats") }

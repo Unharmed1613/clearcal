@@ -71,7 +71,8 @@ import java.time.LocalDate
 
 @Composable
 fun AppScreen(
-    viewModel: CalendarViewModel, agenda: LazyListState, onOpenCalendars: () -> Unit, onOpen: (Occurrence) -> Unit, onAdd: (LocalDate) -> Unit,
+    viewModel: CalendarViewModel, agenda: LazyListState, onOpenCalendars: () -> Unit, onOpenInfo: () -> Unit,
+    onOpen: (Occurrence) -> Unit, onAdd: (LocalDate) -> Unit,
 ) {
     KeepCurrent(viewModel)
     val colors = LocalClearColors.current
@@ -93,6 +94,7 @@ fun AppScreen(
                 scope.launch { agenda.scrollToItem(0) }
             },
             onOpenCalendars = onOpenCalendars,
+            onOpenInfo = onOpenInfo,
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (view) {
@@ -134,7 +136,7 @@ private fun KeepCurrent(viewModel: CalendarViewModel) {
 }
 
 @Composable
-private fun TopBar(title: String, onToday: () -> Unit, onOpenCalendars: () -> Unit) {
+private fun TopBar(title: String, onToday: () -> Unit, onOpenCalendars: () -> Unit, onOpenInfo: () -> Unit) {
     val colors = LocalClearColors.current
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -153,6 +155,13 @@ private fun TopBar(title: String, onToday: () -> Unit, onOpenCalendars: () -> Un
                     onClick = {
                         open = false
                         onOpenCalendars()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.info_page_title), fontSize = 16.sp) },
+                    onClick = {
+                        open = false
+                        onOpenInfo()
                     },
                 )
             }
