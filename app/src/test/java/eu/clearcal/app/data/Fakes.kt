@@ -19,7 +19,11 @@ class FakeSource : CalendarSource {
     var calendars = emptyList<PhoneCalendar>()
     var occurrences = emptyList<Occurrence>()
     var reminders: List<ReminderSource>? = emptyList()
+    var planned = 0
     override suspend fun reminders(from: Instant, zone: ZoneId) = reminders
+    override suspend fun planNextReminder() {
+        planned++
+    }
     override suspend fun calendars() = calendars
     override suspend fun occurrences(from: LocalDate, to: LocalDate, zone: ZoneId) =
         occurrences.filter { val days = it.span.days(zone); days.start <= to && days.endInclusive >= from }

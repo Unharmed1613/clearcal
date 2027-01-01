@@ -93,6 +93,16 @@ class ReminderCheckTest {
         assertEquals(1, shown.size)
     }
 
+    @Test fun `every check has the next reminder planned`() = runTest {
+        // Android plans only one reminder ahead and does not go on by itself once it was due.
+        check().run()
+        assertEquals(1, source.planned)
+        // The phone corrected its clock: nothing to show, but the next one still has to come.
+        now = "2026-12-24T13:00:02Z"
+        check().run()
+        assertEquals(2, source.planned)
+    }
+
     @Test fun `without calendar access the check does not move on`() = runTest {
         val before = state.time
         source.reminders = null

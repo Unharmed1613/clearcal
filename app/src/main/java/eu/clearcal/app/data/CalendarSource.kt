@@ -1,6 +1,8 @@
 package eu.clearcal.app.data
 
 import android.Manifest
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.database.ContentObserver
@@ -13,6 +15,7 @@ import android.provider.CalendarContract.Attendees
 import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Instances
 import android.provider.CalendarContract.Reminders
+import android.util.Log
 import eu.clearcal.app.core.Occurrence
 import eu.clearcal.app.core.PhoneCalendar
 import eu.clearcal.app.core.ReminderSource
@@ -41,6 +44,9 @@ interface CalendarSource {
 
     /** Everything with reminders that is not over at [from] and may have become due since. null: no calendar access. */
     suspend fun reminders(from: Instant, zone: ZoneId): List<ReminderSource>?
+
+    /** Has Android plan the broadcast for the next reminder. */
+    suspend fun planNextReminder()
 }
 
 /** Reads the calendars Android holds. Without calendar access everything is empty. */
@@ -103,6 +109,22 @@ class PhoneCalendarSource(context: Context) : CalendarSource {
             "($NOT_CANCELED) AND ${Instances.HAS_ALARM} = 1 AND " +
                 "(${Instances.SELF_ATTENDEE_STATUS} IS NULL OR ${Instances.SELF_ATTENDEE_STATUS} != ${Attendees.ATTENDEE_STATUS_DECLINED})",
         ) { occurrence() }.mapNotNull { occurrence -> minutes[occurrence.eventId]?.let { ReminderSource(occurrence, it) } }
+    }
+
+    /**
+     * Android looks for the next reminder whenever one is changed, even if there is none with this id. So nothing is changed here.
+     * Its own address for this would also plan past reminders again, and clearcal would wake itself in a loop.
+     */
+    override suspend fun planNextReminder() {
+        withContext(Dispatchers.IO) {
+            try {
+                val none = ContentUris.withAppendedId(Reminders.CONTENT_URI, Long.MAX_VALUE)
+                resolver.update(none, ContentValues().apply { put(Reminders.MINUTES, 0) }, null, null)
+            } catch (e: RuntimeException) {
+                // No calendar access, or a phone with a calendar provider of its own that refuses.
+                Log.w("clearcal", "Next reminder not planned", e)
+            }
+        }
     }
 
     private suspend fun <T> query(

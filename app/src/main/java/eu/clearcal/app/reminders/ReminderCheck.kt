@@ -32,18 +32,27 @@ class ReminderCheck(
     private val clock: () -> Now,
 ) {
     suspend fun run() = running.withLock {
+        try {
+            check()
+        } finally {
+            // Android plans only the next reminder and does not go on by itself once it was due.
+            source.planNextReminder()
+        }
+    }
+
+    private suspend fun check() {
         val now = clock()
         val checked = state.checked()
         // The first check ever.
-        if (checked == null) return@withLock state.setChecked(now.time)
+        if (checked == null) return state.setChecked(now.time)
         val from = when {
             checked <= now.time -> checked
             // The phone corrects its clock by seconds all the time. What is due until then was shown.
-            checked <= now.time + RECENT -> return@withLock
+            checked <= now.time + RECENT -> return
             // The clock was set back, and maybe the reminder that is due now noticed it first.
             else -> now.time - RECENT
         }
-        val sources = source.reminders(from, now.zone) ?: return@withLock
+        val sources = source.reminders(from, now.zone) ?: return
         val shown = settings.settings.first()
         val hidden = source.calendars().filterNot(shown::shows).map { it.id }.toSet()
         for (occurrence in dueReminders(sources, from, now.time, now.zone)) {
